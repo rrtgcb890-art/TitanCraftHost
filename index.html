@@ -1,33 +1,40 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#101712"><meta name="description" content="TitanCraft — Minecraft server control panel">
-  <title>TitanCraft — Minecraft Hosting</title><link rel="stylesheet" href="styles.css">
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f4f7ff"><meta name="description" content="TitanCraftHost — Minecraft server control panel">
+<title>TitanCraftHost — Server Panel</title><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <aside class="sidebar">
-    <a class="brand" href="#"><span class="brand-mark">T</span><span>TITAN<span class="green">CRAFT</span><small>SERVER PANEL</small></span></a>
-    <div class="side-label">WORKSPACE</div>
-    <button class="nav active" data-view="overview">▦ <span>Overview</span></button>
-    <button class="nav" data-view="servers">▣ <span>My servers</span><b id="serverCount">0</b></button>
-    <button class="nav" data-view="settings">⚙ <span>Settings</span></button>
-    <div class="side-bottom"><div class="status-dot"></div><span>Control panel</span><small>DEMO MODE</small></div>
-  </aside>
-  <main class="main">
-    <header class="topbar"><div class="crumb">Workspace <span>/</span> <b id="pageName">Overview</b></div><div class="profile"><span class="avatar">T</span><span>Titan</span></div></header>
-    <section class="content" id="overviewView">
-      <div class="welcome"><div><div class="eyebrow">YOUR MINECRAFT NETWORK</div><h1>Build your world<span class="green">.</span></h1><p>Create and organize your Minecraft servers from one place.</p></div><button class="primary" id="newServerBtn">＋ Create server</button></div>
-      <div class="notice"><span>ⓘ</span><div><b>Preview mode</b><p>This website interface is ready. Real server provisioning and power controls need a connected hosting machine/API. Nothing here starts a paid or live server yet.</p></div></div>
-      <div class="stats"><article class="stat"><span>YOUR SERVERS</span><strong id="totalStat">0</strong><small>Created in this browser</small></article><article class="stat"><span>ONLINE</span><strong id="onlineStat">0</strong><small>Live status needs backend</small></article><article class="stat"><span>PLATFORM</span><strong>JAVA + BEDROCK</strong><small>Crossplay-ready design</small></article></div>
-      <div class="section-head"><div><h2>Your servers</h2><p>Manage your Minecraft worlds</p></div><button class="ghost" id="viewAllBtn">View all →</button></div>
-      <div id="serverGrid" class="server-grid"></div>
-      <div class="empty" id="emptyState"><div class="empty-icon">▣</div><h3>No servers yet</h3><p>Create your first server and set up its details.</p><button class="primary" id="emptyCreate">＋ Create your first server</button></div>
-    </section>
-    <section class="content hidden" id="serversView"><div class="welcome"><div><div class="eyebrow">SERVER MANAGEMENT</div><h1>My servers<span class="green">.</span></h1><p>All your Minecraft server configurations in one place.</p></div><button class="primary" id="newServerBtn2">＋ Create server</button></div><div id="allServers" class="server-grid"></div><div class="empty" id="allEmpty"><h3>No servers created</h3><p>Start by creating your first server.</p></div></section>
-    <section class="content hidden" id="settingsView"><div class="eyebrow">PREFERENCES</div><h1>Settings<span class="green">.</span></h1><div class="settings-card"><h3>Hosting connection</h3><p>Connect a backend API when you have a VPS or compatible Minecraft hosting node.</p><label for="apiUrl">Backend API URL</label><input id="apiUrl" placeholder="https://your-host.example.com/api"><button class="primary" id="saveApi">Save connection</button><p class="muted" id="apiMsg">No backend connected.</p></div><div class="settings-card"><h3>About TitanCraft</h3><p>Website interface preview. Server creation, console, files, backups, player controls and power actions require a secure backend.</p></div></section>
-  </main>
-  <dialog id="createDialog"><form method="dialog" id="createForm"><div class="dialog-top"><div><div class="eyebrow">NEW INSTANCE</div><h2>Create a server</h2></div><button class="close" value="cancel" aria-label="Close">×</button></div><label for="serverName">Server name</label><input id="serverName" maxlength="28" placeholder="My Survival World" required><label>Edition</label><div class="choice-row"><label class="choice"><input type="radio" name="edition" value="Java" checked><span>☕ Java Edition</span></label><label class="choice"><input type="radio" name="edition" value="Bedrock"><span>◆ Bedrock</span></label></div><label for="version">Minecraft version</label><select id="version"><option>Latest</option><option>1.21.11</option><option>1.21.10</option><option>1.21.8</option><option>1.20.4</option></select><label for="software">Server software</label><select id="software"><option>Vanilla</option><option>Paper</option><option>Purpur</option><option>Fabric</option><option>Forge</option></select><div class="dialog-note">This saves a server profile in this browser. It does not provision a live Minecraft server until a hosting backend is connected.</div><button class="primary full" type="submit">Create server profile</button></form></dialog>
-  <dialog id="detailDialog"><div id="detailContent"></div></dialog>
-  <script src="app.js"></script>
+<div class="app-shell">
+<aside class="sidebar">
+  <a class="brand" href="#"><span class="brand-mark">T</span><span class="brand-copy">TITAN<span>CRAFT</span><small>HOSTING PANEL</small></span></a>
+  <div class="workspace-label">WORKSPACE</div>
+  <nav class="nav-list">
+    <button class="nav active" data-view="overview"><span class="nav-icon">⌂</span><span>Overview</span></button>
+    <button class="nav" data-view="servers"><span class="nav-icon">▣</span><span>My servers</span><b id="serverCount">0</b></button>
+    <div class="nav-caption">MANAGE</div>
+    <button class="nav" data-view="settings"><span class="nav-icon">⚙</span><span>Settings</span></button>
+  </nav>
+  <div class="sidebar-bottom"><div class="help-card"><span class="help-icon">✦</span><b>Need a hand?</b><p>Manage your worlds from one simple place.</p><a href="https://github.com/rrtgcb890-art/TitanCraftHost" target="_blank" rel="noreferrer">Project on GitHub ↗</a></div><div class="user-mini"><span class="avatar">T</span><span><b>Titan</b><small>Owner account</small></span><span class="online-dot"></span></div></div>
+</aside>
+<main class="main">
+<header class="topbar"><div class="mobile-brand"><span class="brand-mark">T</span><b>TitanCraftHost</b></div><div class="breadcrumbs">Workspace <span>/</span> <b id="pageName">Overview</b></div><div class="top-actions"><span class="region-pill"><i></i> All systems ready</span><button class="icon-button" aria-label="Notifications">♧</button><div class="profile"><span class="avatar small-avatar">T</span><b>Titan</b><span class="chevron">⌄</span></div></div></header>
+<section class="content" id="overviewView">
+  <div class="welcome-row"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR MINECRAFT NETWORK</div><h1>Hey Titan, welcome back<span class="blue-period">.</span></h1><p class="lead">Your worlds, your rules. Everything you need to manage your Minecraft servers.</p></div><button class="primary" id="newServerBtn"><span>＋</span> Create server</button></div>
+  <div class="hero-banner"><div class="hero-orb orb-one"></div><div class="hero-orb orb-two"></div><div class="hero-content"><span class="hero-tag">✦ BUILT FOR YOUR NEXT ADVENTURE</span><h2>Your next world starts here.</h2><p>Create a Java or Bedrock server profile and keep your setup organized in one dashboard.</p><button class="hero-button" id="heroCreateBtn">＋ Create your server</button></div><div class="hero-art"><div class="cube cube-back"></div><div class="cube cube-front"><span>✦</span></div><div class="spark spark-a">✧</div><div class="spark spark-b">✦</div></div></div>
+  <div class="section-heading"><div><h2>At a glance</h2><p>A quick look at your server workspace.</p></div><span class="updated-label"><i></i> Updated just now</span></div>
+  <div class="stats-grid"><article class="stat-card stat-blue"><div class="stat-top"><span>Total servers</span><span class="stat-icon">▣</span></div><strong id="totalStat">0</strong><small>Your created server profiles</small><div class="stat-decoration">01</div></article><article class="stat-card stat-green"><div class="stat-top"><span>Online servers</span><span class="stat-icon">⌁</span></div><strong id="onlineStat">0</strong><small>Live status needs a host connection</small><div class="stat-decoration">02</div></article><article class="stat-card stat-violet"><div class="stat-top"><span>Supported editions</span><span class="stat-icon">◇</span></div><strong>2</strong><small>Java + Bedrock ready</small><div class="stat-decoration">03</div></article></div>
+  <div class="section-heading server-heading"><div><h2>Your servers</h2><p>Jump back into your Minecraft worlds.</p></div><button class="text-button" id="viewAllBtn">View all servers <span>→</span></button></div>
+  <div id="serverGrid" class="server-grid"></div><div class="empty-state" id="emptyState"><div class="empty-illustration"><span>▣</span><i>＋</i></div><h3>No servers yet</h3><p>Your next adventure is one click away. Create a server profile to get started.</p><button class="primary" id="emptyCreate">＋ Create your first server</button></div>
+  <div class="footnote"><span>ⓘ</span> This is the control-panel preview. Real server creation and power controls require a connected hosting machine/API.</div>
+</section>
+<section class="content hidden" id="serversView"><div class="page-intro"><div class="eyebrow">SERVER MANAGEMENT</div><h1>My servers<span class="blue-period">.</span></h1><p class="lead">All your Minecraft server profiles, together in one place.</p></div><div id="allServers" class="server-grid"></div><div class="empty-state" id="allEmpty"><div class="empty-illustration"><span>▣</span><i>＋</i></div><h3>No servers created</h3><p>Create your first server profile to see it here.</p><button class="primary" id="newServerBtn2">＋ Create server</button></div></section>
+<section class="content hidden" id="settingsView"><div class="page-intro"><div class="eyebrow">PREFERENCES</div><h1>Settings<span class="blue-period">.</span></h1><p class="lead">Configure your TitanCraftHost workspace.</p></div><div class="settings-card"><div class="settings-icon">⌘</div><div><h3>Hosting connection</h3><p>Connect a secure backend API when you have a compatible Minecraft hosting node.</p><label for="apiUrl">Backend API URL</label><input id="apiUrl" placeholder="https://your-host.example.com/api"><button class="primary" id="saveApi">Save connection</button><p class="muted" id="apiMsg">No backend connected.</p></div></div><div class="settings-card about-card"><div class="settings-icon purple-icon">✦</div><div><h3>About TitanCraftHost</h3><p>A colorful, Aternos-inspired Minecraft hosting control-panel interface for Java and Bedrock. Server provisioning, console, files, backups, player controls and power actions require a secure backend.</p><span class="version-chip">TITANCRAFT HOST · PREVIEW</span></div></div></section>
+</main>
+</div>
+<dialog id="createDialog"><form method="dialog" id="createForm"><div class="dialog-head"><div><div class="eyebrow">NEW INSTANCE</div><h2>Create a server</h2><p>Set up your new server profile.</p></div><button class="close" value="cancel" aria-label="Close">×</button></div><label for="serverName">Server name</label><input id="serverName" maxlength="28" placeholder="My Survival World" required><label>Edition</label><div class="choice-row"><label class="choice"><input type="radio" name="edition" value="Java" checked><span><b>☕</b> Java Edition</span></label><label class="choice"><input type="radio" name="edition" value="Bedrock"><span><b>◇</b> Bedrock</span></label></div><label for="version">Minecraft version</label><select id="version"><option>Latest</option><option>1.21.11</option><option>1.21.10</option><option>1.21.8</option><option>1.20.4</option></select><label for="software">Server software</label><select id="software"><option>Vanilla</option><option>Paper</option><option>Purpur</option><option>Fabric</option><option>Forge</option></select><div class="dialog-note">This creates a saved profile in this browser. A live Minecraft server needs a connected hosting backend.</div><button class="primary full" type="submit">Create server profile <span>→</span></button></form></dialog>
+<dialog id="detailDialog"><div id="detailContent"></div></dialog>
+<script src="app.js"></script>
+<script>document.getElementById('heroCreateBtn')?.addEventListener('click',()=>document.getElementById('createDialog').showModal());document.getElementById('newServerBtn2')?.addEventListener('click',()=>document.getElementById('createDialog').showModal());</script>
 </body></html>
