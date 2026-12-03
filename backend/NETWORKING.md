@@ -1,49 +1,44 @@
-# TitanCraftHost network deployment checklist
+# TitanCraftHost per-server public game ports
 
-The current gateway is a **single-default-server beta**, not a multi-customer routing system. It can proxy one configured Java server and one configured Bedrock server. Each customer does not yet receive a distinct hostname or dedicated public port.
+TitanCraftHost allocates one unique public port number to every newly created server. Java servers use TCP; Bedrock servers use UDP. The numeric port is unique across both editions, so two customer servers never receive the same port.
 
-## Required public game traffic
+## Allocation and container networking
 
-- Java clients: inbound **TCP 25565** (or the configured `JAVA_GATEWAY_PORT`).
-- Bedrock clients: inbound **UDP 19132** (or the configured `BEDROCK_GATEWAY_PORT`).
+- Default allocation range: `25566–25765` (`PUBLIC_PORT_RANGE_START` and `PUBLIC_PORT_RANGE_END`).
+- The API reserves a port before creating a container, persists it with the server record, and skips ports already used by existing or concurrently pending creations.
+- Docker publishes the server's native game port directly on the allocated host port. Java uses TCP and Bedrock uses UDP.
+- `PUBLIC_PORT_BIND_IP` defaults to `0.0.0.0`. Set it to a specific host interface address when the host has multiple interfaces. Do not bind publicly until the host owner has approved the exposure.
+- `PUBLIC_GAME_HOST` is an optional public IP/DNS name returned to the customer UI. It does not configure DNS or open a firewall.
+- If the configured range is exhausted, server creation fails closed; it does not reuse an occupied port.
 
-The Compose gateway uses host networking and binds these listeners to `0.0.0.0`. The backend API is bound to `127.0.0.1:3000`; keep it private. The gateway health endpoint is loopback-only on port 3001 by default. Never expose the Docker socket or storage-agent socket.
+## Host configuration
 
-## Preflight
+On the authorized Linux host, configure the following in the private `.env` file (never commit the real `.env`):
 
-On the authorized dedicated Linux host, from the backend directory:
-
-1. Copy `.env.example` to `.env`.
-2. Set a unique private `API_TOKEN` (at least 32 characters); configure the Java and/or Bedrock default server ID from the trusted API server list.
-3. Set resource limits to values supported by the actual machine.
-4. Run `bash ./network-preflight.sh`.
-
-The script validates the environment, server IDs, port numbers, local port availability, and Docker Compose configuration. It does not open firewall ports or contact the provider control panel.
-
-## Firewall
-
-After the host owner confirms the intended exposure, allow only the game ports required by the chosen editions. For UFW, an administrator may use:
-
-```sh
-sudo ufw allow 25565/tcp
-sudo ufw allow 19132/udp
-sudo ufw status verbose
+```env
+PUBLIC_PORT_RANGE_START=25566
+PUBLIC_PORT_RANGE_END=25765
+PUBLIC_PORT_BIND_IP=0.0.0.0
+PUBLIC_GAME_HOST=play.example.com
 ```
 
-If custom gateway ports are configured, substitute those values. Also configure the hosting provider's network firewall/security group to permit the same inbound TCP/UDP traffic. Do not open API port 3000, health port 3001, SSH to the whole internet, or Docker-related sockets as part of game networking.
+Replace the example hostname with the actual public IP or DNS name. Configure the provider firewall and host firewall to allow the selected range: Java requires inbound TCP; Bedrock requires inbound UDP. If you want edition-specific firewall rules, the host firewall can allow TCP and UDP on the same range; only the server's matching protocol is listening on each allocated port. Do not expose API port 3000, gateway health port 3001, Docker sockets, or storage-agent sockets.
 
-## Verify from outside the host
+## Player connection details
 
-- Check that the gateway logs report the Java TCP and/or Bedrock UDP listeners started.
-- From a separate network, connect a Java client to `PUBLIC_IP:25565` and a Bedrock client to `PUBLIC_IP` port `19132` (or the configured ports).
-- Test both editions independently, including a cold start/wake test.
-- A generic TCP port checker cannot validate Bedrock UDP. Use an actual Bedrock client.
-- Confirm DNS records point to the host's public IP if using a domain.
-- If the provider uses NAT or does not offer public inbound UDP, obtain the correct forwarding/public-IP arrangement from the host provider.
+The authenticated server API response includes `connectAddress` with the configured public host (or `null` until configured), unique port, and protocol. Example format: `play.example.com:25566` for Java or `play.example.com` with port `25567` for Bedrock. The dashboard should show the protocol-specific port and must not display an internal Docker address.
 
-## Known limitations
+## Legacy default gateway
 
-- Gateway routing is currently one configured default Java server and one configured default Bedrock server. It is not yet per-customer hostname/port routing.
-- No public connectivity is confirmed until a real host, provider firewall, public IP/NAT, and external client tests are completed.
-- Do not advertise player counts or sell customer server capacity based only on these configuration files.
-- Do not expose a host machine or change firewall rules unless the owner/guardian authorizes the deployment.
+The existing optional auto-wake gateway remains a legacy single-default-server path on TCP `25565` and/or UDP `19132`. Per-server allocated ports are direct Docker publications and do not currently use per-server gateway auto-wake. A stopped server therefore needs to be started from the panel before players can join. Do not configure the legacy gateway ports inside the allocated range.
+
+## Verify before launch
+
+1. Confirm the selected range is free on the host and is allowed by the provider firewall.
+2. Run `docker compose config -q` and the backend test suite.
+3. Create one Java and one Bedrock test server; confirm each receives a different port number and the correct TCP/UDP mapping.
+4. Verify from a separate network with real Java and Bedrock clients. A generic TCP checker cannot validate Bedrock UDP.
+5. Stop one server and confirm its port is no longer accepting connections; restart it from the panel and reconnect.
+6. Test parallel server creation to verify no duplicate allocation.
+
+No public connectivity or production readiness is claimed until these checks pass on the actual host.
