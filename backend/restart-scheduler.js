@@ -10,7 +10,7 @@ function parseConfig(env = process.env) {
     throw new Error('AUTO_RESTART_HOURS must be a whole number from 1 to 168.');
   }
   return {
-    apiBase: (env.API_BASE_URL || 'http://127.0.0.1:3000').replace(/\\/+$/, ''),
+    apiBase: (env.API_BASE_URL || 'http://127.0.0.1:3000').replace(/\/+$/, ''),
     token,
     intervalMs: 60000,
     restartAfterMs: hours * 60 * 60 * 1000,
@@ -52,16 +52,16 @@ function createRestartScheduler(config, options = {}) {
         activeIds.add(server.id);
         if (!nextRestart.has(server.id)) {
           nextRestart.set(server.id, now() + config.restartAfterMs);
-          logger.log('Scheduled 12-hour restart for server ' + server.id + '.');
+          logger.log('Scheduled automatic restart for server ' + server.id + '.');
           continue;
         }
         if (now() < nextRestart.get(server.id)) continue;
         try {
-          logger.log('Restarting Minecraft server ' + server.id + ' after its configured uptime.');
+          logger.log('Restarting Minecraft server ' + server.id + '.');
           await request('/api/servers/' + server.id + '/stop', 'POST');
           await request('/api/servers/' + server.id + '/start', 'POST');
           nextRestart.set(server.id, now() + config.restartAfterMs);
-          logger.log('Restart completed for server ' + server.id + '.');
+          logger.log('Automatic restart completed for server ' + server.id + '.');
         } catch (error) {
           nextRestart.set(server.id, now() + config.retryMs);
           logger.error('Automatic restart failed for ' + server.id + ': ' + error.message);
