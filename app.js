@@ -3,24 +3,7 @@ const $ = selector => document.querySelector(selector);
 let servers = [];
 let account = null;
 let sessionToken = sessionStorage.getItem('titancraft_session') || '';
-let apiBase = localStorage.getItem('titancraft_api_url') || '';
-const authCard = $('.auth-card');
-const authTabs = $('.auth-tabs');
-const apiLabel = document.createElement('label');
-apiLabel.htmlFor = 'authApiUrl';
-apiLabel.textContent = 'Hosting API URL';
-const apiInput = document.createElement('input');
-apiInput.id = 'authApiUrl';
-apiInput.type = 'url';
-apiInput.placeholder = 'https://your-host.example.com';
-apiInput.autocomplete = 'url';
-apiInput.value = apiBase;
-const apiHint = document.createElement('p');
-apiHint.className = 'panel-sub';
-apiHint.textContent = 'Connect to your TitanCraftHost server machine before signing in.';
-authCard.insertBefore(apiHint, authTabs);
-authCard.insertBefore(apiInput, apiHint);
-authCard.insertBefore(apiLabel, apiInput);
+let apiBase = window.TITANCRAFT_API_BASE || localStorage.getItem('titancraft_api_url') || '';
 $('.auth-legal').textContent = 'Use your account session. Never enter a host administrator API key here.';
 $('.user-mini small').textContent = 'Personal workspace';
 $('.settings-card:last-child p').textContent = 'Your servers are linked to your account on the hosting backend. Keep your password private.';
@@ -65,11 +48,6 @@ document.querySelectorAll('.show-pass').forEach(button => button.addEventListene
   input.type = input.type === 'password' ? 'text' : 'password';
   button.textContent = input.type === 'password' ? 'Show' : 'Hide';
 }));
-apiInput.addEventListener('change', () => {
-  try { apiBase = normalizeApiBase(apiInput.value); localStorage.setItem('titancraft_api_url', apiBase); }
-  catch (error) { showAuthMessage('#loginMessage', error.message, false); }
-});
-
 async function loadServers() {
   const data = await api('/api/servers');
   servers = Array.isArray(data.servers) ? data.servers : [];
@@ -104,8 +82,8 @@ async function leave(revoke) {
 }
 async function authenticate(endpoint, payload, messageId) {
   try {
-    apiBase = normalizeApiBase(apiInput.value);
-    localStorage.setItem('titancraft_api_url', apiBase);
+    if (!apiBase) throw new Error('TitanCraftHost sign-in is not configured yet. The site administrator must connect the hosting backend.');
+    apiBase = normalizeApiBase(apiBase);
     showAuthMessage(messageId, endpoint.endsWith('register') ? 'Creating your account…' : 'Signing in…', false);
     const result = await api(endpoint, { method: 'POST', body: JSON.stringify(payload) });
     sessionToken = result.token;
@@ -261,7 +239,7 @@ async function checkHost(url) {
 $('#saveApi').onclick = () => {
   try {
     apiBase = normalizeApiBase($('#apiUrl').value);
-    apiInput.value = apiBase;
+    $('#apiUrl').value = apiBase;
     localStorage.setItem('titancraft_api_url', apiBase);
     checkHost(apiBase);
   } catch (error) { $('#apiMsg').textContent = error.message; }
