@@ -45,3 +45,12 @@ The player-join gateway and 12-hour restart scheduler use the private API_TOKEN.
 ## Verification
 
 Run npm install, npm run check, and npm test in this folder. Before any public deployment, also test two independent user accounts against a real disposable Docker host: verify list isolation, guessed-ID start/stop/log/command denial, per-user quotas, session expiry/revocation, container/volume separation, and backup/restore. Bedrock UDP relay behavior still needs real-client end-to-end testing. This file-backed beta should run as one API instance, not multiple replicas.
+
+## Backups and monitoring
+
+- `GET /health` is a process liveness check. `GET /health/ready` checks Docker API access and that the DATA_DIR filesystem has at least `MIN_FREE_DISK_GB` free. Compose waits on the readiness check.
+- Each Minecraft container has its own named Docker volume at `/data`, plus a per-container RAM cap, a one-core CPU cap, a PID limit, and swap disabled for the container. These controls isolate process resources; they do **not** provide a hard per-volume disk quota.
+- Run `sudo ./backup.sh` from this folder on the Linux host. The script stops the API/gateway/scheduler and managed game containers, archives the database files and each managed world volume, then starts only the services/servers that were running before the backup. This causes brief downtime; schedule it in a maintenance window.
+- Example nightly cron entry (adjust the install path): `30 3 * * * cd /opt/TitanCraftHost/backend && /usr/bin/env bash ./backup.sh >> ./backup.log 2>&1`.
+- Copy backup archives off the host to a separate trusted storage location. A backup kept only on the same disk is not disaster recovery. Test restores on a disposable host before storing customer worlds.
+- Disk quotas remain a deployment blocker for paid plans. Before advertising a GB allowance, configure and test filesystem-level quotas for each world volume (or a storage driver that enforces per-volume limits); free-space readiness checks are not customer quotas.

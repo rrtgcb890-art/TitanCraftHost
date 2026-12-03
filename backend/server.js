@@ -54,6 +54,18 @@ app.use(cors({ origin(origin, cb) {
 app.use(express.json({ limit: '16kb' }));
 app.use(rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: true, legacyHeaders: false }));
 app.get('/health', (req, res) => res.json({ ok: true, service: 'TitanCraftHost API', mode: 'multi-user-beta' }));
+const MIN_FREE_DISK_GB = Math.max(1, Number(process.env.MIN_FREE_DISK_GB || 5));
+app.get('/health/ready', asyncRoute(async (req, res) => {
+  let dockerReady = false;
+  let dataDiskReady = false;
+  try { await docker.ping(); dockerReady = true; } catch (_) {}
+  try {
+    const stats = fs.statfsSync(DATA_DIR);
+    dataDiskReady = (stats.bavail * stats.bsize) >= MIN_FREE_DISK_GB * 1024 ** 3;
+  } catch (_) {}
+  const ready = dockerReady && dataDiskReady;
+  res.status(ready ? 200 : 503).json({ ok: ready, checks: { docker: dockerReady, dataDisk: dataDiskReady } });
+}));
 const authRateLimit = rateLimit({ windowMs: 15 * 60_000, limit: 10, standardHeaders: true, legacyHeaders: false });
 function bearer(req) { return (req.get('authorization') || '').match(/^Bearer\s+(.+)$/i)?.[1] || ''; }
 function safeEqual(a, b) {
@@ -150,7 +162,9 @@ app.post('/api/servers', asyncRoute(async (req, res) => {
       HostConfig: {
         PortBindings: { [portKey]: binds },
         Memory: ram * 1024 * 1024,
+        MemorySwap: ram * 1024 * 1024,
         NanoCpus: 1_000_000_000,
+        PidsLimit: 256,
         RestartPolicy: { Name: 'unless-stopped' },
         Binds: ['titancrafthost-world-' + id + ':/data'],
         SecurityOpt: ['no-new-privileges:true'],

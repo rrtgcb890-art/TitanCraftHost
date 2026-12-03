@@ -44,6 +44,9 @@ jobs:
       - name: Check website JavaScript syntax
         run: node --check app.js
 
+      - name: Check backup script syntax
+        run: bash -n backend/backup.sh
+
       - name: Run backend unit tests
         working-directory: backend
         run: npm test
