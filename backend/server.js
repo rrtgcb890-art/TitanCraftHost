@@ -66,7 +66,7 @@ function portsFor(r, ports) {
   const key = r.edition === 'Bedrock' ? '19132/udp' : '25565/tcp';
   const binding = ports[key]?.[0];
   if (!binding) return null;
-  return { port: Number(binding.HostPort), protocol: r.edition === 'Bedrock' ? 'UDP' : 'TCP' };
+  return { host: '127.0.0.1', port: Number(binding.HostPort), protocol: r.edition === 'Bedrock' ? 'UDP' : 'TCP' };
 }
 async function inspectRecord(r) {
   try { return await docker.getContainer(r.containerId).inspect(); }
@@ -90,15 +90,15 @@ app.post('/api/servers', asyncRoute(async (req, res) => {
   if (edition === 'Java' && !['Vanilla','Paper','Purpur','Fabric','Forge'].includes(software || 'Paper')) return res.status(400).json({ error: 'Unsupported Java software.' });
   if (Object.keys(records).length >= MAX_SERVERS) return res.status(429).json({ error: 'Host server limit reached.' });
   const ram = Number(memoryMb || 1024);
-  if (!Number.isInteger(ram) || ram < 512 || ram > MAX_MEMORY_MB) return res.status(400).json({ error: `RAM must be 512–${MAX_MEMORY_MB} MB on this host.` });
+  if (!Number.isInteger(ram) || ram < 512 || ram > MAX_MEMORY_MB) return res.status(400).json({ error: 'RAM must be 512–' + MAX_MEMORY_MB + ' MB on this host.' });
   const id = crypto.randomBytes(6).toString('hex');
   const image = edition === 'Bedrock' ? 'itzg/minecraft-bedrock-server:latest' : 'itzg/minecraft-server:latest';
   const containerName = 'tch-' + id;
   const portKey = edition === 'Bedrock' ? '19132/udp' : '25565/tcp';
   const env = edition === 'Bedrock'
-    ? ['EULA=TRUE', `VERSION=${version}`, `SERVER_NAME=${name}`]
-    : ['EULA=TRUE', `VERSION=${version}`, `TYPE=${software || 'PAPER'}`, `MEMORY=${Math.max(512, ram - 256)}M`, 'ENABLE_RCON=true', 'RCON_PASSWORD=' + crypto.randomBytes(24).toString('hex')];
-  const binds = [{ HostPort: '0' }];
+    ? ['EULA=TRUE', 'VERSION=' + version, 'SERVER_NAME=' + name]
+    : ['EULA=TRUE', 'VERSION=' + version, 'TYPE=' + (software || 'PAPER'), 'MEMORY=' + Math.max(512, ram - 256) + 'M', 'ENABLE_RCON=true', 'RCON_PASSWORD=' + crypto.randomBytes(24).toString('hex')];
+  const binds = [{ HostIp: '127.0.0.1', HostPort: '0' }];
   const container = await docker.createContainer({
     Image: image, name: containerName, Env: env,
     ExposedPorts: { [portKey]: {} },
@@ -107,7 +107,7 @@ app.post('/api/servers', asyncRoute(async (req, res) => {
       Memory: ram * 1024 * 1024,
       NanoCpus: 1_000_000_000,
       RestartPolicy: { Name: 'unless-stopped' },
-      Binds: [`${DATA_DIR}/worlds/${id}:/data`],
+      Binds: [DATA_DIR + '/worlds/' + id + ':/data'],
       SecurityOpt: ['no-new-privileges:true'],
       CapDrop: ['ALL']
     },
@@ -139,7 +139,8 @@ app.get('/api/servers/:id/logs', asyncRoute(async (req, res) => {
   res.type('text/plain').send(logs.toString('utf8').replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '').slice(-30000));
 }));
 app.post('/api/servers/:id/command', asyncRoute(async (req, res) => {
-  const r = await getRecord(req.params.id); if (!r) return res.sendStatus(404);
+  const r = await getRecord(req.params.id);
+  if (!r) return res.sendStatus(404);
   if (r.edition !== 'Java') return res.status(400).json({ error: 'RCON commands are currently Java-only.' });
   const command = String(req.body?.command || '').trim();
   if (!command || command.length > 160 || /[\r\n\x00]/.test(command) || /^(stop|op\s|deop\s|whitelist\s+off)/i.test(command)) return res.status(400).json({ error: 'Command is empty, too long, or restricted.' });
@@ -155,4 +156,4 @@ app.use((err, req, res, next) => {
   console.error(err.message);
   res.status(500).json({ error: 'Backend operation failed. Check host logs.' });
 });
-app.listen(PORT, '0.0.0.0', () => console.log(`TitanCraftHost API listening on ${PORT}`));
+app.listen(PORT, '0.0.0.0', () => console.log('TitanCraftHost API listening on ' + PORT));

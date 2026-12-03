@@ -3,36 +3,24 @@
 A responsive Minecraft hosting control-panel frontend for Java and Bedrock server profiles.
 
 ## What's included
-- Overview dashboard and server list
-- Create Java or Bedrock server profiles
-- Version and software selectors
-- View and delete saved profiles
-- Backend API URL setting
-- Mobile-friendly layout
 
-## Run locally
-Open `index.html` in a browser, or run a static file server:
+- Dashboard and server profile UI.
+- Java and Bedrock server profile options.
+- Backend starter under \`backend/\` for Docker-based server provisioning.
+- Optional player-join auto-wake gateway for one default Java server and one default Bedrock server.
 
-```bash
-python -m http.server 8000
-```
+## Important: hosting is not automatic
 
-Then visit `http://localhost:8000`.
+GitHub Pages serves only the static frontend; it cannot run Minecraft server processes. Real hosting requires a dedicated Linux machine with Docker, sufficient resources, public game networking, and a secured backend.
 
-## Important: real hosting is not included yet
-This repository is the website frontend. GitHub Pages cannot run Minecraft server processes. The current create action saves a profile in the browser's local storage; it does **not** create a live server.
+The backend is an early single-owner beta, not a public multi-user hosting platform. See [backend/README.md](backend/README.md) for setup, the auto-wake flow, network requirements, and security limitations. Never expose backend API tokens or Docker credentials in browser code.
 
-To become an Aternos-like hosting service, you still need:
-1. A Linux VPS or dedicated machine with enough CPU, RAM, disk and bandwidth.
-2. A secure backend API and database with user authentication.
-3. A server manager/agent that provisions isolated Java/Bedrock instances and controls start/stop/restart.
-4. Queueing, quotas, monitoring, backups, abuse prevention and network/firewall configuration.
-5. API integration in this frontend. Never expose machine credentials or admin API keys in browser JavaScript.
+## Run the frontend locally
 
-Do not connect a public website to an unauthenticated server-management API.
+Open \`index.html\` in a browser, or run:
 
-## Deploy the frontend
-The repository can be deployed as a static site using GitHub Pages or another static hosting provider. For GitHub Pages, enable Pages in repository settings and select GitHub Actions as the deployment source. A private repository's Pages availability depends on the GitHub plan; making it public is optional and should be a deliberate choice.
+\`\`\`bash
+python3 -m http.server 8000
+\`\`\`
 
-## License
-Add a license before redistributing or accepting contributions.
+Then visit \`http://localhost:8000\`.
