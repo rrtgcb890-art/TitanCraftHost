@@ -110,12 +110,19 @@ $('#settingsLogout').onclick = () => leave(true);
 function escapeHtml(value) {
   return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
 }
+function connectionSummary(server) {
+  const connection = server.connectAddress;
+  if (!connection || !Number.isInteger(Number(connection.port))) return '';
+  const endpoint = connection.host ? connection.host + ':' + connection.port : 'Port ' + connection.port;
+  return '<div class="server-meta"><b>Join:</b> ' + escapeHtml(endpoint) + ' · ' + escapeHtml(connection.protocol || server.edition) + '</div>';
+}
 function card(server) {
   const status = server.running ? 'ONLINE' : (server.status || 'OFFLINE').toUpperCase();
   return '<article class="server-card" data-id="' + escapeHtml(server.id) + '">' +
     '<div class="server-top"><div class="server-icon">▣</div><span class="pill">' + escapeHtml(status) + '</span></div>' +
     '<h3>' + escapeHtml(server.name) + '</h3>' +
     '<div class="server-meta">' + escapeHtml(server.edition) + ' Edition · ' + escapeHtml(server.version) + '</div>' +
+    connectionSummary(server) +
     '<div class="server-foot"><span>' + escapeHtml(server.software) + '</span><span>Manage →</span></div></article>';
 }
 function render() {
@@ -137,6 +144,7 @@ function details(id) {
     : '<p class="auth-message">Console commands are currently available for Java servers only.</p>';
   $('#detailContent').innerHTML = '<div class="dialog-top"><div><span class="kicker">YOUR SERVER</span><h2>' + escapeHtml(server.name) + '</h2></div><button class="close" id="closeDetail">×</button></div>' +
     '<div class="detail-meta"><b>Edition:</b> ' + escapeHtml(server.edition) + '<br><b>Version:</b> ' + escapeHtml(server.version) + '<br><b>Software:</b> ' + escapeHtml(server.software) + '<br><b>RAM:</b> ' + escapeHtml(server.memoryMb ? (server.memoryMb >= 1024 ? (server.memoryMb / 1024) + ' GB' : server.memoryMb + ' MB') : 'Not reported') + '<br><b>Storage:</b> ' + escapeHtml(server.diskGb ? server.diskGb + ' GB' : 'Not reported') + '<br><b>Status:</b> ' + escapeHtml(server.status || 'unknown') + '</div>' +
+    connectionSummary(server) +
     '<div class="detail-actions"><button class="button-secondary" id="startServer" ' + (server.running ? 'disabled' : '') + '>Start</button><button class="button-secondary" id="stopServer" ' + (!server.running ? 'disabled' : '') + '>Stop</button><button class="button-secondary" id="loadServerLogs">Load logs</button><button class="button-primary" id="detailOk">Done</button></div>' +
     '<pre id="serverLogs" style="white-space:pre-wrap;max-height:180px;overflow:auto;padding:12px;border-radius:10px;background:#10152a;color:#dbe5ff">Click “Load logs” to view recent server output.</pre>' + consolePanel +
     '<p class="auth-message" id="serverActionMessage" aria-live="polite"></p>';
