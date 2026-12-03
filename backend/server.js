@@ -36,6 +36,7 @@ function readDb() {
   catch { return {}; }
 }
 let records = readDb();
+const pendingReservations = new Map();
 function writeDb() {
   const tmp = DB + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(records, null, 2), { mode: 0o600 });
@@ -124,41 +125,50 @@ app.post('/api/servers', asyncRoute(async (req, res) => {
   if (edition === 'Java' && !['Vanilla','Paper','Purpur','Fabric','Forge'].includes(software || 'Paper')) return res.status(400).json({ error: 'Unsupported Java software.' });
   const ram = Number(memoryMb || 1024);
   if (!Number.isInteger(ram) || ram < 512 || ram > MAX_MEMORY_MB) return res.status(400).json({ error: 'RAM must be 512–' + MAX_MEMORY_MB + ' MB on this host.' });
-  const limitError = allocationError(records, req.auth, ram, {
+  const allocationRecords = Object.assign({}, records, Object.fromEntries(pendingReservations));
+  const limitError = allocationError(allocationRecords, req.auth, ram, {
     maxServers: MAX_SERVERS,
     maxServersPerUser: MAX_SERVERS_PER_USER,
     maxTotalMemoryMb: MAX_TOTAL_MEMORY_MB,
     maxMemoryPerUserMb: MAX_MEMORY_PER_USER_MB
   });
   if (limitError) return res.status(429).json({ error: limitError });
-  const id = crypto.randomBytes(6).toString('hex');
-  const image = edition === 'Bedrock' ? 'itzg/minecraft-bedrock-server:latest' : 'itzg/minecraft-server:latest';
-  const containerName = 'tch-' + id;
-  const portKey = edition === 'Bedrock' ? '19132/udp' : '25565/tcp';
-  const env = edition === 'Bedrock'
-    ? ['EULA=TRUE', 'VERSION=' + version, 'SERVER_NAME=' + name]
-    : ['EULA=TRUE', 'VERSION=' + version, 'TYPE=' + (software || 'PAPER'), 'MEMORY=' + Math.max(512, ram - 256) + 'M', 'ENABLE_RCON=true', 'RCON_PASSWORD=' + crypto.randomBytes(24).toString('hex')];
-  const binds = [{ HostIp: '127.0.0.1', HostPort: '0' }];
-  const container = await docker.createContainer({
-    Image: image, name: containerName, Env: env,
-    ExposedPorts: { [portKey]: {} },
-    HostConfig: {
-      PortBindings: { [portKey]: binds },
-      Memory: ram * 1024 * 1024,
-      NanoCpus: 1_000_000_000,
-      RestartPolicy: { Name: 'unless-stopped' },
-      Binds: ['titancrafthost-world-' + id + ':/data'],
-      SecurityOpt: ['no-new-privileges:true'],
-      CapDrop: ['ALL']
-    },
-    Labels: { 'app.titancrafthost.managed': 'true', 'app.titancrafthost.id': id }
-  });
-  const record = { id, ownerId: req.auth.kind === 'user' ? req.auth.userId : null, name, edition, version, software: software || (edition === 'Java' ? 'Paper' : 'Vanilla'), memoryMb: ram, containerId: container.id, createdAt: new Date().toISOString() };
-  records[id] = record;
-  writeDb();
-  await container.start();
-  const inspect = await container.inspect();
-  res.status(201).json({ server: publicRecord(record, inspect, req.auth.kind === 'service'), note: 'First startup downloads the selected server software; allow a few minutes.' });
+  const reservationId = 'pending-' + crypto.randomBytes(6).toString('hex');
+  pendingReservations.set(reservationId, { ownerId: req.auth.kind === 'user' ? req.auth.userId : null, memoryMb: ram });
+  try {
+    const id = crypto.randomBytes(6).toString('hex');
+    const image = edition === 'Bedrock' ? 'itzg/minecraft-bedrock-server:latest' : 'itzg/minecraft-server:latest';
+    const containerName = 'tch-' + id;
+    const portKey = edition === 'Bedrock' ? '19132/udp' : '25565/tcp';
+    const env = edition === 'Bedrock'
+      ? ['EULA=TRUE', 'VERSION=' + version, 'SERVER_NAME=' + name]
+      : ['EULA=TRUE', 'VERSION=' + version, 'TYPE=' + (software || 'PAPER'), 'MEMORY=' + Math.max(512, ram - 256) + 'M', 'ENABLE_RCON=true', 'RCON_PASSWORD=' + crypto.randomBytes(24).toString('hex')];
+    const binds = [{ HostIp: '127.0.0.1', HostPort: '0' }];
+    const container = await docker.createContainer({
+      Image: image, name: containerName, Env: env,
+      ExposedPorts: { [portKey]: {} },
+      HostConfig: {
+        PortBindings: { [portKey]: binds },
+        Memory: ram * 1024 * 1024,
+        NanoCpus: 1_000_000_000,
+        RestartPolicy: { Name: 'unless-stopped' },
+        Binds: ['titancrafthost-world-' + id + ':/data'],
+        SecurityOpt: ['no-new-privileges:true'],
+        CapDrop: ['ALL']
+      },
+      Labels: { 'app.titancrafthost.managed': 'true', 'app.titancrafthost.id': id }
+    });
+    const record = { id, ownerId: req.auth.kind === 'user' ? req.auth.userId : null, name, edition, version, software: software || (edition === 'Java' ? 'Paper' : 'Vanilla'), memoryMb: ram, containerId: container.id, createdAt: new Date().toISOString() };
+    records[id] = record;
+    writeDb();
+    pendingReservations.delete(reservationId);
+    await container.start();
+    const inspect = await container.inspect();
+    res.status(201).json({ server: publicRecord(record, inspect, req.auth.kind === 'service'), note: 'First startup downloads the selected server software; allow a few minutes.' });
+  } catch (error) {
+    pendingReservations.delete(reservationId);
+    throw error;
+  }
 }));
 app.post('/api/servers/:id/start', asyncRoute(async (req, res) => {
   const r = await getRecord(req.params.id, req); if (!r) return res.sendStatus(404);
