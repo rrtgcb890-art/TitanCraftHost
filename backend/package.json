@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "start:gateway": "node gateway.js",
-    "check": "node --check server.js && node --check storage-client.js && node --check auth-store.js && node --check server-access.js && node --check resource-limits.js && node --check gateway.js && node --check restart-scheduler.js",
+    "check": "node --check server.js && node --check storage-client.js && node --check auth-store.js && node --check server-access.js && node --check resource-limits.js && node --check gateway.js && node --check restart-scheduler.js && node --check storage-agent.js",
     "test": "node --test"
   },
   "engines": {

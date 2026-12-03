@@ -16,7 +16,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: titancrafthost-ci-\${{ github.ref }}
+  group: titancrafthost-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -62,6 +62,9 @@ jobs:
       - name: Build backend container image
         working-directory: backend
         run: docker build --tag titancrafthost-backend:ci .
+
+      - name: Verify backend image runtime imports
+        run: docker run --rm --entrypoint node titancrafthost-backend:ci -e "require('./auth-store'); require('./server-access'); require('./resource-limits'); require('./storage-client')"
 
       - name: Verify generated lockfile
         working-directory: backend
