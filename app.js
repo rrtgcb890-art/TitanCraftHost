@@ -1,14 +1,283 @@
-const $=s=>document.querySelector(s);let servers=JSON.parse(localStorage.getItem('titancraft_servers')||'[]');let account=JSON.parse(localStorage.getItem('titancraft_demo_account')||'null');let signedIn=localStorage.getItem('titancraft_demo_session')==='yes';const save=()=>{localStorage.setItem('titancraft_servers',JSON.stringify(servers));render()};function authTab(tab){$('#loginPanel').classList.toggle('hidden',tab!=='login');$('#signupPanel').classList.toggle('hidden',tab!=='signup');document.querySelectorAll('.auth-tab').forEach(b=>b.classList.toggle('active',b.dataset.auth===tab))}document.querySelectorAll('[data-auth]').forEach(b=>b.onclick=()=>authTab(b.dataset.auth));document.querySelectorAll('[data-switch]').forEach(b=>b.onclick=()=>authTab(b.dataset.switch));document.querySelectorAll('.show-pass').forEach(b=>b.onclick=()=>{const i=$('#'+b.dataset.target);i.type=i.type==='password'?'text':'password';b.textContent=i.type==='password'?'Show':'Hide'});function enter(){signedIn=true;localStorage.setItem('titancraft_demo_session','yes');$('#authScreen').classList.add('hidden');$('#appShell').classList.remove('hidden');const n=account?.name||'Player';$('#sideName').textContent=$('#topName').textContent=n;$('#sideAvatar').textContent=$('#topAvatar').textContent=(n[0]||'P').toUpperCase();render()}function leave(){signedIn=false;localStorage.removeItem('titancraft_demo_session');$('#appShell').classList.add('hidden');$('#authScreen').classList.remove('hidden');authTab('login')}$('#signupForm').addEventListener('submit',e=>{e.preventDefault();const name=$('#signupName').value.trim(),email=$('#signupEmail').value.trim().toLowerCase(),pass=$('#signupPassword').value;if(pass.length<8)return;account={name,email,passwordHint:pass};localStorage.setItem('titancraft_demo_account',JSON.stringify({name,email}));localStorage.setItem('titancraft_demo_password_check',btoa(unescape(encodeURIComponent(pass))));$('#signupMessage').textContent='Demo profile created in this browser. Sign in to continue.';$('#signupMessage').className='auth-message success';$('#loginEmail').value=email;authTab('login')});$('#loginForm').addEventListener('submit',e=>{e.preventDefault();const email=$('#loginEmail').value.trim().toLowerCase(),pass=$('#loginPassword').value,saved=JSON.parse(localStorage.getItem('titancraft_demo_account')||'null'),check=localStorage.getItem('titancraft_demo_password_check');if(!saved||email!==saved.email||!check||btoa(unescape(encodeURIComponent(pass)))!==check){$('#loginMessage').textContent='No matching local demo account. Create an account on this browser first.';return}account=saved;$('#loginMessage').textContent='';enter()});$('#logoutBtn').onclick=leave;$('#settingsLogout').onclick=leave;function escapeHtml(v){return String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}function card(s){return `<article class="server-card" data-id="${s.id}"><div class="server-top"><div class="server-icon">▣</div><span class="pill">SETUP REQUIRED</span></div><h3>${escapeHtml(s.name)}</h3><div class="server-meta">${escapeHtml(s.edition)} Edition · ${escapeHtml(s.version)}</div><div class="server-foot"><span>${escapeHtml(s.software)}</span><span>Open details →</span></div></article>`}function render(){const html=servers.map(card).join('');$('#serverGrid').innerHTML=html;$('#allServers').innerHTML=html;$('#totalStat').textContent=servers.length;$('#onlineStat').textContent='—';$('#serverCount').textContent=servers.length;$('#emptyState').classList.toggle('hidden',servers.length>0);$('#allEmpty').classList.toggle('hidden',servers.length>0);document.querySelectorAll('.server-card').forEach(c=>c.addEventListener('click',()=>details(c.dataset.id)))}function details(id){const s=servers.find(x=>x.id===id);if(!s)return;$('#detailContent').innerHTML=`<div class="dialog-top"><div><span class="kicker">SERVER PROFILE</span><h2>${escapeHtml(s.name)}</h2></div><button class="close" id="closeDetail">×</button></div><div class="detail-note"><b>Not connected to a hosting machine</b><br>This is a saved profile only. Connect a secure backend to provision and control a real server.</div><div class="detail-meta"><b>Edition:</b> ${escapeHtml(s.edition)}<br><b>Version:</b> ${escapeHtml(s.version)}<br><b>Software:</b> ${escapeHtml(s.software)}</div><div class="detail-actions"><button class="danger" id="deleteServer">Delete profile</button><button class="button-primary" id="detailOk">Done</button></div>`;$('#detailDialog').showModal();$('#closeDetail').onclick=$('#detailOk').onclick=()=>$('#detailDialog').close();$('#deleteServer').onclick=()=>{servers=servers.filter(x=>x.id!==id);save();$('#detailDialog').close()}}const dialog=$('#createDialog');function openCreate(){dialog.showModal()}['#newServerBtn','#newServerBtn2','#emptyCreate','#heroCreateBtn'].forEach(id=>$(id).onclick=openCreate);$('#createForm').addEventListener('submit',e=>{e.preventDefault();const name=$('#serverName').value.trim();if(!name)return;servers.unshift({id:crypto.randomUUID(),name,edition:document.querySelector('input[name=edition]:checked').value,version:$('#version').value,software:$('#software').value});save();dialog.close();e.target.reset()});$('#viewAllBtn').onclick=()=>switchView('servers');function switchView(v){['overview','servers','settings'].forEach(x=>$('#'+x+'View').classList.toggle('hidden',x!==v));document.querySelectorAll('.nav').forEach(n=>n.classList.toggle('active',n.dataset.view===v));$('#pageName').textContent=v[0].toUpperCase()+v.slice(1)}document.querySelectorAll('.nav').forEach(n=>n.onclick=()=>switchView(n.dataset.view));const apiInput=$('#apiUrl');apiInput.value=localStorage.getItem('titancraft_api_url')||'';async function checkHostApi(url){if(!url){$('#apiMsg').textContent='No TITAN-LINUX host connected.';return}$('#apiMsg').textContent='Checking host API…';const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),8000);try{const response=await fetch(url.replace(/\/+$/,'')+'/health',{headers:{Accept:'application/json'},signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();if(data.ok===true){$('#apiMsg').textContent='Host API reachable. This confirms the control API only; player server creation and joining are not enabled yet.'}else{throw Error('Unexpected health response')}}catch(error){$('#apiMsg').textContent='Host API not reachable. Check the HTTPS address and make sure the Linux backend is running.'}finally{clearTimeout(timer)}}$('#saveApi').onclick=()=>{const url=apiInput.value.trim();if(url&&!/^https:\/\//i.test(url)){$('#apiMsg').textContent='Use a secure HTTPS URL.';return}localStorage.setItem('titancraft_api_url',url);checkHostApi(url)};if(apiInput.value)checkHostApi(apiInput.value);if(signedIn&&account)enter();else{leave();if(account){$('#loginEmail').value=account.email||''}}
-// Edition-aware catalogue. Populate immediately so the picker is usable even on slow networks.
-const versionSelect=$('#version'),versionSource=$('#versionSource');
-const bedrockFallback=['26.63','26.62','26.60','26.52','26.51','26.50','26.45','26.44','26.43','26.42','26.41','26.40','26.35','26.34','26.33','26.32','26.31','26.30','26.23','26.22','26.21','26.20','26.13','26.12','26.11','26.10','26.3','26.2','26.1','26.0','1.21.132','1.21.131','1.21.130','1.21.124','1.21.123','1.21.122','1.21.120','1.21.114','1.21.113','1.21.112','1.21.111','1.21.110','1.21.100','1.21.93','1.21.92','1.21.90','1.21.84','1.21.83','1.21.82','1.21.81','1.21.80','1.21.72','1.21.71','1.21.70','1.21.62','1.21.61','1.21.60','1.21.51','1.21.50','1.21.44','1.21.43','1.21.42','1.21.41','1.21.40','1.21.31','1.21.30','1.21.22','1.21.21','1.21.20','1.21.2','1.21.1','1.21.0','1.20.81','1.20.80','1.20.73','1.20.72','1.20.71','1.20.70','1.20.62','1.20.61','1.20.60','1.20.51','1.20.50','1.20.41','1.20.40','1.20.32','1.20.31','1.20.30','1.20.15','1.20.14','1.20.13','1.20.12','1.20.10','1.20.1','1.20.0','1.19.83','1.19.82','1.19.81','1.19.80','1.19.73','1.19.72','1.19.71','1.19.70','1.19.63','1.19.62','1.19.61','1.19.60','1.19.51','1.19.50','1.19.41','1.19.40','1.19.31','1.19.30','1.19.22','1.19.21','1.19.20','1.19.10','1.19.1','1.19.0','1.18.33','1.18.32','1.18.31','1.18.30','1.18.12','1.18.11','1.18.10','1.18.2','1.18.1','1.18.0','1.17.41','1.17.40','1.17.11','1.17.10','1.17.2','1.17.1','1.17.0','1.16.221','1.16.220','1.16.210','1.16.201','1.16.200','1.16.101','1.16.100','1.16.40','1.16.20','1.16.10','1.16.1','1.16.0','1.14.60','1.14.1','1.14.0','1.13.0','1.12.0','1.11.0','1.10.0','1.9.0','1.8.0','1.7.0','1.6.0','1.5.0','1.4.0','1.3.0','1.2.0','1.1.0','1.0.0'];
-const javaFallback=['26.3','26.2','26.1.2','26.1.1','26.1','1.21.11','1.21.10','1.21.9','1.21.8','1.21.7','1.21.6','1.21.5','1.21.4','1.21.3','1.21.2','1.21.1','1.21','1.20.6','1.20.5','1.20.4','1.20.3','1.20.2','1.20.1','1.20','1.19.4','1.18.2','1.17.1','1.16.5','1.15.2','1.14.4','1.13.2','1.12.2','1.11.2','1.10.2','1.9.4','1.8.9','1.7.10','1.6.4','1.5.2','1.4.7','1.3.2','1.2.5','1.1','1.0'];
-let versionChosenByUser=false,editionLoadId=0;
-function compareVersions(a,b){const aa=a.split('.').map(Number),bb=b.split('.').map(Number);for(let i=0;i<Math.max(aa.length,bb.length);i++){const x=aa[i]||0,y=bb[i]||0;if(x!==y)return y-x}return 0}
-function fillVersionOptions(items,source,preserve=true){const previous=preserve?versionSelect.value:'';const unique=[...new Set(items)].sort(compareVersions);versionSelect.replaceChildren();unique.forEach((v,i)=>{const o=document.createElement('option');o.value=v;o.textContent=(i===0?'★ ':'')+v+(i===0?' — newest listed':'');versionSelect.append(o)});versionSelect.disabled=false;versionSelect.style.pointerEvents='auto';versionSelect.value=unique.includes(previous)?previous:(unique[0]||'');versionSource.textContent=source+' · '+unique.length+' versions listed'}
-versionSelect.disabled=false;versionSelect.addEventListener('change',()=>{versionChosenByUser=true});
-async function loadJavaVersions(id){const fallback=()=>{if(id===editionLoadId&&!versionChosenByUser)fillVersionOptions(javaFallback,'Java offline list')};fallback();try{const r=await Promise.race([fetch('https://piston-meta.mojang.com/mc/game/version_manifest_v2.json'),new Promise((_,reject)=>setTimeout(()=>reject(Error('timeout')),10000))]);if(!r.ok)throw Error('manifest');const m=await r.json();if(id===editionLoadId&&!versionChosenByUser)fillVersionOptions(m.versions.filter(v=>v.type==='release').map(v=>v.id),'Official Mojang Java release manifest')}catch(e){if(id===editionLoadId&&!versionChosenByUser)versionSource.textContent='Java offline list · online catalogue unavailable'}}
-async function loadBedrockVersions(id){if(id===editionLoadId&&!versionChosenByUser)fillVersionOptions(bedrockFallback,'Bedrock offline list');try{const r=await Promise.race([fetch('https://minecraft.wiki/api.php?action=parse&page=Bedrock_Edition_version_history&prop=text&format=json&origin=*'),new Promise((_,reject)=>setTimeout(()=>reject(Error('timeout')),10000))]);if(!r.ok)throw Error('history');const data=await r.json(),markup=data.parse?.text?.['*'];if(!markup)throw Error('no table');const doc=new DOMParser().parseFromString(markup,'text/html');const found=[...doc.querySelectorAll('table tr')].filter(tr=>!/Upcoming/i.test(tr.textContent)).map(tr=>tr.querySelector('td')?.textContent?.trim().match(/^(d+.d+(?:.d+)?)/)?.[1]).filter(Boolean);if(found.length<20)throw Error('incomplete');if(id===editionLoadId&&!versionChosenByUser)fillVersionOptions(found,'Bedrock version history')}catch(e){if(id===editionLoadId&&!versionChosenByUser)versionSource.textContent='Bedrock offline list · online catalogue unavailable'}}
-function refreshEditionVersions(){const id=++editionLoadId;versionChosenByUser=false;const edition=document.querySelector('input[name=edition]:checked')?.value||'Java';if(edition==='Bedrock')loadBedrockVersions(id);else loadJavaVersions(id)}
-document.querySelectorAll('input[name=edition]').forEach(el=>el.addEventListener('change',refreshEditionVersions));
-refreshEditionVersions();
+'use strict';
+const $ = selector => document.querySelector(selector);
+let servers = [];
+let account = null;
+let sessionToken = sessionStorage.getItem('titancraft_session') || '';
+let apiBase = localStorage.getItem('titancraft_api_url') || '';
+const authCard = $('.auth-card');
+const authTabs = $('.auth-tabs');
+const apiLabel = document.createElement('label');
+apiLabel.htmlFor = 'authApiUrl';
+apiLabel.textContent = 'Hosting API URL';
+const apiInput = document.createElement('input');
+apiInput.id = 'authApiUrl';
+apiInput.type = 'url';
+apiInput.placeholder = 'https://your-host.example.com';
+apiInput.autocomplete = 'url';
+apiInput.value = apiBase;
+const apiHint = document.createElement('p');
+apiHint.className = 'panel-sub';
+apiHint.textContent = 'Connect to your TitanCraftHost server machine before signing in.';
+authCard.insertBefore(apiHint, authTabs);
+authCard.insertBefore(apiInput, apiHint);
+authCard.insertBefore(apiLabel, apiInput);
+$('.auth-legal').textContent = 'Use your account session. Never enter a host administrator API key here.';
+$('.user-mini small').textContent = 'Personal workspace';
+$('.settings-card:last-child p').textContent = 'Your servers are linked to your account on the hosting backend. Keep your password private.';
+$('.dialog-note').textContent = 'This creates a real server owned by your account on the connected host.';
+
+function normalizeApiBase(value) {
+  const base = String(value || '').trim().replace(/\/+$/, '');
+  if (!base) throw new Error('Enter your hosting API URL first.');
+  const parsed = new URL(base);
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(parsed.hostname))) {
+    throw new Error('Use HTTPS for the hosting API. HTTP is allowed only for local testing.');
+  }
+  return base;
+}
+function api(path, options) {
+  options = options || {};
+  const headers = { Accept: 'application/json' };
+  if (sessionToken) headers.Authorization = 'Bearer ' + sessionToken;
+  if (options.body) headers['Content-Type'] = 'application/json';
+  Object.assign(headers, options.headers || {});
+  return fetch(normalizeApiBase(apiBase) + path, Object.assign({}, options, { headers })).then(async response => {
+    const type = response.headers.get('content-type') || '';
+    const data = type.includes('application/json') ? await response.json() : await response.text();
+    if (!response.ok) throw new Error(data && data.error ? data.error : 'Request failed: HTTP ' + response.status);
+    return data;
+  });
+}
+function showAuthMessage(id, message, success) {
+  const node = $(id);
+  node.textContent = message;
+  node.className = success ? 'auth-message success' : 'auth-message';
+}
+function authTab(tab) {
+  $('#loginPanel').classList.toggle('hidden', tab !== 'login');
+  $('#signupPanel').classList.toggle('hidden', tab !== 'signup');
+  document.querySelectorAll('.auth-tab').forEach(button => button.classList.toggle('active', button.dataset.auth === tab));
+}
+document.querySelectorAll('[data-auth]').forEach(button => button.addEventListener('click', () => authTab(button.dataset.auth)));
+document.querySelectorAll('[data-switch]').forEach(button => button.addEventListener('click', () => authTab(button.dataset.switch)));
+document.querySelectorAll('.show-pass').forEach(button => button.addEventListener('click', () => {
+  const input = $('#' + button.dataset.target);
+  input.type = input.type === 'password' ? 'text' : 'password';
+  button.textContent = input.type === 'password' ? 'Show' : 'Hide';
+}));
+apiInput.addEventListener('change', () => {
+  try { apiBase = normalizeApiBase(apiInput.value); localStorage.setItem('titancraft_api_url', apiBase); }
+  catch (error) { showAuthMessage('#loginMessage', error.message, false); }
+});
+
+async function loadServers() {
+  const data = await api('/api/servers');
+  servers = Array.isArray(data.servers) ? data.servers : [];
+  render();
+}
+async function enter(user) {
+  account = user;
+  $('#authScreen').classList.add('hidden');
+  $('#appShell').classList.remove('hidden');
+  const displayName = account.name || 'Player';
+  $('#sideName').textContent = $('#topName').textContent = displayName;
+  $('#sideAvatar').textContent = $('#topAvatar').textContent = (displayName[0] || 'P').toUpperCase();
+  try { await loadServers(); }
+  catch (error) { $('#apiMsg').textContent = error.message; }
+}
+async function leave(revoke) {
+  if (revoke !== false && sessionToken && apiBase) {
+    try { await api('/api/auth/logout', { method: 'POST' }); } catch (_) {}
+  }
+  sessionToken = '';
+  sessionStorage.removeItem('titancraft_session');
+  localStorage.removeItem('titancraft_demo_session');
+  localStorage.removeItem('titancraft_demo_account');
+  localStorage.removeItem('titancraft_demo_password_check');
+  localStorage.removeItem('titancraft_servers');
+  account = null;
+  servers = [];
+  $('#appShell').classList.add('hidden');
+  $('#authScreen').classList.remove('hidden');
+  authTab('login');
+  render();
+}
+async function authenticate(endpoint, payload, messageId) {
+  try {
+    apiBase = normalizeApiBase(apiInput.value);
+    localStorage.setItem('titancraft_api_url', apiBase);
+    showAuthMessage(messageId, endpoint.endsWith('register') ? 'Creating your account…' : 'Signing in…', false);
+    const result = await api(endpoint, { method: 'POST', body: JSON.stringify(payload) });
+    sessionToken = result.token;
+    sessionStorage.setItem('titancraft_session', sessionToken);
+    showAuthMessage(messageId, '', true);
+    await enter(result.user);
+  } catch (error) { showAuthMessage(messageId, error.message, false); }
+}
+$('#signupForm').addEventListener('submit', event => {
+  event.preventDefault(); event.stopImmediatePropagation();
+  authenticate('/api/auth/register', {
+    name: $('#signupName').value.trim(), email: $('#signupEmail').value.trim(), password: $('#signupPassword').value
+  }, '#signupMessage');
+}, true);
+$('#loginForm').addEventListener('submit', event => {
+  event.preventDefault(); event.stopImmediatePropagation();
+  authenticate('/api/auth/login', {
+    email: $('#loginEmail').value.trim(), password: $('#loginPassword').value
+  }, '#loginMessage');
+}, true);
+$('#logoutBtn').onclick = () => leave(true);
+$('#settingsLogout').onclick = () => leave(true);
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[char]));
+}
+function card(server) {
+  const status = server.running ? 'ONLINE' : (server.status || 'OFFLINE').toUpperCase();
+  return '<article class="server-card" data-id="' + escapeHtml(server.id) + '">' +
+    '<div class="server-top"><div class="server-icon">▣</div><span class="pill">' + escapeHtml(status) + '</span></div>' +
+    '<h3>' + escapeHtml(server.name) + '</h3>' +
+    '<div class="server-meta">' + escapeHtml(server.edition) + ' Edition · ' + escapeHtml(server.version) + '</div>' +
+    '<div class="server-foot"><span>' + escapeHtml(server.software) + '</span><span>Manage →</span></div></article>';
+}
+function render() {
+  const html = servers.map(card).join('');
+  $('#serverGrid').innerHTML = html;
+  $('#allServers').innerHTML = html;
+  $('#totalStat').textContent = servers.length;
+  $('#onlineStat').textContent = servers.filter(server => server.running).length;
+  $('#serverCount').textContent = servers.length;
+  $('#emptyState').classList.toggle('hidden', servers.length > 0);
+  $('#allEmpty').classList.toggle('hidden', servers.length > 0);
+  document.querySelectorAll('.server-card').forEach(node => node.addEventListener('click', () => details(node.dataset.id)));
+}
+function details(id) {
+  const server = servers.find(item => item.id === id);
+  if (!server) return;
+  const consolePanel = server.edition === 'Java'
+    ? '<section style="margin-top:18px"><h3>Java console</h3><form id="serverCommandForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="serverCommandInput" maxlength="160" placeholder="Enter a server command" autocomplete="off" required style="flex:1;min-width:180px"><button class="button-primary" id="sendServerCommand" type="submit">Send</button></form><pre id="serverCommandOutput" style="white-space:pre-wrap;max-height:110px;overflow:auto;padding:12px;border-radius:10px;background:#10152a;color:#dbe5ff">Command output will appear here.</pre></section>'
+    : '<p class="auth-message">Console commands are currently available for Java servers only.</p>';
+  $('#detailContent').innerHTML = '<div class="dialog-top"><div><span class="kicker">YOUR SERVER</span><h2>' + escapeHtml(server.name) + '</h2></div><button class="close" id="closeDetail">×</button></div>' +
+    '<div class="detail-meta"><b>Edition:</b> ' + escapeHtml(server.edition) + '<br><b>Version:</b> ' + escapeHtml(server.version) + '<br><b>Software:</b> ' + escapeHtml(server.software) + '<br><b>RAM:</b> ' + escapeHtml(server.memoryMb ? (server.memoryMb >= 1024 ? (server.memoryMb / 1024) + ' GB' : server.memoryMb + ' MB') : 'Not reported') + '<br><b>Storage:</b> ' + escapeHtml(server.diskGb ? server.diskGb + ' GB' : 'Not reported') + '<br><b>Status:</b> ' + escapeHtml(server.status || 'unknown') + '</div>' +
+    '<div class="detail-actions"><button class="button-secondary" id="startServer" ' + (server.running ? 'disabled' : '') + '>Start</button><button class="button-secondary" id="stopServer" ' + (!server.running ? 'disabled' : '') + '>Stop</button><button class="button-secondary" id="loadServerLogs">Load logs</button><button class="button-primary" id="detailOk">Done</button></div>' +
+    '<pre id="serverLogs" style="white-space:pre-wrap;max-height:180px;overflow:auto;padding:12px;border-radius:10px;background:#10152a;color:#dbe5ff">Click “Load logs” to view recent server output.</pre>' + consolePanel +
+    '<p class="auth-message" id="serverActionMessage" aria-live="polite"></p>';
+  $('#detailDialog').showModal();
+  $('#closeDetail').onclick = $('#detailOk').onclick = () => $('#detailDialog').close();
+  $('#startServer').onclick = () => serverAction(id, 'start');
+  $('#stopServer').onclick = () => serverAction(id, 'stop');
+  $('#loadServerLogs').onclick = async () => {
+    const output = $('#serverLogs');
+    output.textContent = 'Loading recent logs…';
+    try { output.textContent = await api('/api/servers/' + encodeURIComponent(id) + '/logs'); }
+    catch (error) { output.textContent = error.message; }
+  };
+  if (server.edition === 'Java') {
+    $('#serverCommandForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const input = $('#serverCommandInput');
+      const button = $('#sendServerCommand');
+      const output = $('#serverCommandOutput');
+      const command = input.value.trim();
+      if (!command) return;
+      button.disabled = true;
+      output.textContent = 'Sending command…';
+      try {
+        const result = await api('/api/servers/' + encodeURIComponent(id) + '/command', {
+          method: 'POST', body: JSON.stringify({ command })
+        });
+        output.textContent = result.output || '(No output returned)';
+        input.value = '';
+      } catch (error) { output.textContent = error.message; }
+      finally { button.disabled = false; }
+    });
+  }
+}
+async function serverAction(id, action) {
+  const message = $('#serverActionMessage');
+  message.textContent = action === 'start' ? 'Starting server…' : 'Stopping server…';
+  try {
+    await api('/api/servers/' + encodeURIComponent(id) + '/' + action, { method: 'POST' });
+    await loadServers();
+    details(id);
+  } catch (error) { message.textContent = error.message; }
+}
+const createDialog = $('#createDialog');
+async function loadResourceLimits() {
+  const note = $('#resourceLimits');
+  try {
+    const limits = await api('/api/limits');
+    const ram = $('#memoryMb'); const disk = $('#diskGb');
+    ram.replaceChildren();
+    for (let mb = limits.minMemoryMb; mb <= limits.maxMemoryMb; mb += 256) {
+      const option = document.createElement('option'); option.value = String(mb);
+      option.textContent = mb >= 1024 && mb % 1024 === 0 ? (mb / 1024) + ' GB' : mb + ' MB'; ram.append(option);
+    }
+    if (Number(limits.maxMemoryMb) % 256 !== 0 && limits.maxMemoryMb > 512) { const o=document.createElement('option'); o.value=String(limits.maxMemoryMb); o.textContent=limits.maxMemoryMb+' MB'; ram.append(o); }
+    disk.replaceChildren();
+    for (let gb = limits.minDiskGb; gb <= limits.maxDiskGb; gb++) { const option=document.createElement('option'); option.value=String(gb); option.textContent=gb+' GB'; disk.append(option); }
+    ram.value = String(Math.min(1024, limits.maxMemoryMb)); disk.value = String(Math.min(5, limits.maxDiskGb));
+    note.textContent = 'Host limits: ' + limits.minMemoryMb + '–' + limits.maxMemoryMb + ' MB RAM · ' + limits.minDiskGb + '–' + limits.maxDiskGb + ' GB storage.';
+  } catch (error) { note.textContent = 'Could not load host resource limits: ' + error.message; }
+}
+function syncSoftwareOptions() {
+  const edition = document.querySelector('input[name=edition]:checked').value;
+  const software = $('#software');
+  software.disabled = edition === 'Bedrock';
+  if (edition === 'Bedrock') software.value = 'Vanilla';
+}
+document.querySelectorAll('input[name=edition]').forEach(input => input.addEventListener('change', syncSoftwareOptions));
+function openCreate() { createDialog.showModal(); syncSoftwareOptions(); void loadResourceLimits(); }
+['#newServerBtn', '#newServerBtn2', '#emptyCreate', '#heroCreateBtn'].forEach(selector => $(selector).onclick = openCreate);
+$('#createForm').addEventListener('submit', event => {
+  event.preventDefault(); event.stopImmediatePropagation();
+  const button = event.submitter;
+  button.disabled = true;
+  const edition = document.querySelector('input[name=edition]:checked').value;
+  api('/api/servers', { method: 'POST', body: JSON.stringify({
+    name: $('#serverName').value.trim(), edition, version: $('#version').value || 'latest',
+    software: edition === 'Bedrock' ? 'Vanilla' : $('#software').value, memoryMb: Number($('#memoryMb').value), diskGb: Number($('#diskGb').value)
+  }) }).then(async result => {
+    createDialog.close(); event.target.reset(); await loadServers();
+    if (result.note) $('#apiMsg').textContent = result.note;
+  }).catch(error => { $('#versionSource').textContent = error.message; }).finally(() => { button.disabled = false; });
+}, true);
+$('#viewAllBtn').onclick = () => switchView('servers');
+function switchView(view) {
+  ['overview', 'servers', 'settings'].forEach(name => $('#' + name + 'View').classList.toggle('hidden', name !== view));
+  document.querySelectorAll('.nav').forEach(node => node.classList.toggle('active', node.dataset.view === view));
+  $('#pageName').textContent = view[0].toUpperCase() + view.slice(1);
+}
+document.querySelectorAll('.nav').forEach(node => node.onclick = () => switchView(node.dataset.view));
+$('#apiUrl').value = apiBase;
+async function checkHost(url) {
+  if (!url) { $('#apiMsg').textContent = 'No TITAN-LINUX host connected.'; return; }
+  try {
+    const response = await fetch(normalizeApiBase(url) + '/health', { headers: { Accept: 'application/json' } });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    $('#apiMsg').textContent = 'Host API reachable. Sign in with an account registered on this host.';
+  } catch (error) { $('#apiMsg').textContent = 'Host API not reachable: ' + error.message; }
+}
+$('#saveApi').onclick = () => {
+  try {
+    apiBase = normalizeApiBase($('#apiUrl').value);
+    apiInput.value = apiBase;
+    localStorage.setItem('titancraft_api_url', apiBase);
+    checkHost(apiBase);
+  } catch (error) { $('#apiMsg').textContent = error.message; }
+};
+async function bootstrap() {
+  if (sessionToken && apiBase) {
+    try { const result = await api('/api/auth/me'); await enter(result.user); return; }
+    catch (_) {}
+  }
+  await leave(false);
+}
+void bootstrap();
+
+const versionSelect = $('#version');
+versionSelect.replaceChildren();
+['latest', '1.21.11', '1.21.10', '1.21.8', '1.20.4'].forEach(version => {
+  const option = document.createElement('option'); option.value = version; option.textContent = version; versionSelect.append(option);
+});
+versionSelect.value = 'latest';
