@@ -3,7 +3,7 @@ const $ = selector => document.querySelector(selector);
 let servers = [];
 let account = null;
 let sessionToken = sessionStorage.getItem('titancraft_session') || '';
-let apiBase = localStorage.getItem('titancraft_api_url') || '';
+let apiBase = window.TITANCRAFT_API_BASE || localStorage.getItem('titancraft_api_url') || '';
 $('.auth-legal').textContent = 'Use your TitanCraftHost account email and password. Never enter your Gmail password.';
 $('.user-mini small').textContent = 'Personal workspace';
 $('.settings-card:last-child p').textContent = 'Your servers are linked to your account on the hosting backend. Keep your password private.';
