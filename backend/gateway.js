@@ -41,7 +41,7 @@ function parseConfig(env = process.env) {
     javaPort: parsePort(env.JAVA_GATEWAY_PORT, 25565, 'JAVA_GATEWAY_PORT'),
     bedrockPort: parsePort(env.BEDROCK_GATEWAY_PORT, 19132, 'BEDROCK_GATEWAY_PORT'),
     healthPort: parsePort(env.GATEWAY_HEALTH_PORT, 3001, 'GATEWAY_HEALTH_PORT'),
-    readyTimeoutMs: parsePositive(env.WAKE_TIMEOUT_MS, 180000, 'WAKE_TIMEOUT_MS', 600000),
+    readyTimeoutMs: parsePositive(env.WAKE_TIMEOUT_MS, 180000, 'WAKE_TIMEOUT_MS', 600000),\n    wakeCooldownMs: parsePositive(env.WAKE_COOLDOWN_MS, 30000, 'WAKE_COOLDOWN_MS', 600000),
     pollMs: parsePositive(env.WAKE_POLL_MS, 2500, 'WAKE_POLL_MS', 30000),
     tcpClientLimit: parsePositive(env.MAX_PENDING_JAVA_CLIENTS, 128, 'MAX_PENDING_JAVA_CLIENTS', 4096),
     udpClientLimit: parsePositive(env.MAX_BEDROCK_CLIENTS, 2048, 'MAX_BEDROCK_CLIENTS', 10000),

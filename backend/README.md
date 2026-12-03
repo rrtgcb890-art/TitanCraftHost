@@ -8,7 +8,7 @@ This is an early **single-owner beta**, not a public multi-customer hosting serv
 2. **Wake controller:** the first incoming connection/datagram requests a start through the private backend API. Concurrent joins share one wake operation.
 3. **Readiness monitor:** polls the backend and server logs until the Minecraft process reports ready (Java's \`Done (...s)!\`; Bedrock's startup marker).
 4. **Connection router:** Java TCP connections are held until ready, then proxied to the server. Bedrock RakNet UDP packets are briefly queued and relayed through a per-client UDP socket.
-5. **Failure and abuse controls:** bounded pending clients, bounded UDP queues, wake de-duplication, startup timeout, and private API access.
+5. **Failure and abuse controls:** bounded pending clients, bounded UDP queues, wake de-duplication, per-server wake cooldown, startup timeout, and private API access.
 
 The first release supports **one configured default Java server and one configured default Bedrock server**. It does not yet route multiple servers by hostname/subdomain. A server must be stopped before join traffic can wake it; automatic idle-sleep scheduling is not included.
 
