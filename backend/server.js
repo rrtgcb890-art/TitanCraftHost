@@ -8,6 +8,7 @@ const Docker = require('dockerode');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const net = require('node:net');
 const { createAuthStore } = require('./auth-store');
 const { canAccessRecord, visibleRecords } = require('./server-access');
 const { allocationError } = require('./resource-limits');
@@ -29,7 +30,6 @@ const MAX_MEMORY_MB = Math.max(512, Math.min(8192, Number(process.env.MAX_MEMORY
 const MAX_SERVER_DISK_GB = Math.max(1, Math.min(100, Number(process.env.MAX_SERVER_DISK_GB || 32)));
 const DEFAULT_SERVER_DISK_GB = Math.max(1, Math.min(MAX_SERVER_DISK_GB, Number(process.env.DEFAULT_SERVER_DISK_GB || 5)));
 const PUBLIC_PORT_RANGE = parsePortRange(process.env.PUBLIC_PORT_RANGE_START, process.env.PUBLIC_PORT_RANGE_END);
-const PUBLIC_PORT_BIND_IP = process.env.PUBLIC_PORT_BIND_IP || '0.0.0.0';
 const PUBLIC_GAME_HOST = (process.env.PUBLIC_GAME_HOST || '').trim();
 const WORLD_ROOT = process.env.WORLD_ROOT || '/srv/titancrafthost/worlds';
 const ORIGINS = (process.env.CORS_ORIGIN || '').split(',').map(x => x.trim()).filter(Boolean);
@@ -113,15 +113,17 @@ function publicRecord(r, inspect, includeInternalAddress = false) {
     software: r.software, memoryMb: r.memoryMb || null, diskGb: r.diskGb || null, createdAt: r.createdAt,
     status: inspect?.State?.Status || 'unknown',
     running: Boolean(inspect?.State?.Running),
-    address: includeInternalAddress && inspect?.NetworkSettings?.Ports ? portsFor(r, inspect.NetworkSettings.Ports) : null,
+    address: includeInternalAddress && inspect?.NetworkSettings ? portsFor(r, inspect.NetworkSettings) : null,
     connectAddress: Number.isInteger(r.publicPort) ? { host: PUBLIC_GAME_HOST || null, port: r.publicPort, protocol: r.edition === 'Bedrock' ? 'UDP' : 'TCP' } : null
   };
 }
-function portsFor(r, ports) {
-  const key = r.edition === 'Bedrock' ? '19132/udp' : '25565/tcp';
-  const binding = ports[key]?.[0];
-  if (!binding) return null;
-  return { host: '127.0.0.1', port: Number(binding.HostPort), protocol: r.edition === 'Bedrock' ? 'UDP' : 'TCP' };
+function portsFor(r, networkSettings) {
+  const expectedPort = r.edition === 'Bedrock' ? 19132 : 25565;
+  const protocol = r.edition === 'Bedrock' ? 'UDP' : 'TCP';
+  const networks = Object.values(networkSettings?.Networks || {});
+  const network = networks.find(item => item && net.isIPv4(String(item.IPAddress || '')));
+  const host = network?.IPAddress || networkSettings?.IPAddress || '';
+  return net.isIPv4(String(host)) ? { host, port: expectedPort, protocol } : null;
 }
 async function inspectRecord(r) {
   try { return await docker.getContainer(r.containerId).inspect(); }
@@ -170,7 +172,6 @@ app.post('/api/servers', asyncRoute(async (req, res) => {
     const env = edition === 'Bedrock'
       ? ['EULA=TRUE', 'VERSION=' + version, 'SERVER_NAME=' + name]
       : ['EULA=TRUE', 'VERSION=' + version, 'TYPE=' + (software || 'PAPER'), 'MEMORY=' + Math.max(512, ram - 256) + 'M', 'ENABLE_RCON=true', 'RCON_PASSWORD=' + crypto.randomBytes(24).toString('hex')];
-    const binds = [{ HostIp: PUBLIC_PORT_BIND_IP, HostPort: String(publicPort) }];
     let world;
     try { world = await provisionWorld(id, diskGb); }
     catch (error) { pendingReservations.delete(reservationId); return res.status(503).json({ error: 'This host cannot safely provision a disk quota. No server was created.' }); }
@@ -178,7 +179,6 @@ app.post('/api/servers', asyncRoute(async (req, res) => {
       Image: image, name: containerName, Env: env,
       ExposedPorts: { [portKey]: {} },
       HostConfig: {
-        PortBindings: { [portKey]: binds },
         Memory: ram * 1024 * 1024,
         MemorySwap: ram * 1024 * 1024,
         NanoCpus: 1_000_000_000,
