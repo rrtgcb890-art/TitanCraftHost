@@ -41,7 +41,8 @@ function parseConfig(env = process.env) {
     javaPort: parsePort(env.JAVA_GATEWAY_PORT, 25565, 'JAVA_GATEWAY_PORT'),
     bedrockPort: parsePort(env.BEDROCK_GATEWAY_PORT, 19132, 'BEDROCK_GATEWAY_PORT'),
     healthPort: parsePort(env.GATEWAY_HEALTH_PORT, 3001, 'GATEWAY_HEALTH_PORT'),
-    readyTimeoutMs: parsePositive(env.WAKE_TIMEOUT_MS, 180000, 'WAKE_TIMEOUT_MS', 600000),\n    wakeCooldownMs: parsePositive(env.WAKE_COOLDOWN_MS, 30000, 'WAKE_COOLDOWN_MS', 600000),
+    readyTimeoutMs: parsePositive(env.WAKE_TIMEOUT_MS, 180000, 'WAKE_TIMEOUT_MS', 600000),
+    wakeCooldownMs: parsePositive(env.WAKE_COOLDOWN_MS, 30000, 'WAKE_COOLDOWN_MS', 600000),
     pollMs: parsePositive(env.WAKE_POLL_MS, 2500, 'WAKE_POLL_MS', 30000),
     tcpClientLimit: parsePositive(env.MAX_PENDING_JAVA_CLIENTS, 128, 'MAX_PENDING_JAVA_CLIENTS', 4096),
     udpClientLimit: parsePositive(env.MAX_BEDROCK_CLIENTS, 2048, 'MAX_BEDROCK_CLIENTS', 10000),
@@ -53,7 +54,7 @@ function parseConfig(env = process.env) {
 function readyPattern(edition) {
   return edition === 'Java'
     ? /Done \([\d.]+s\)!/i
-    : /Server started\.|IPv4 supported, port 19132/i;
+    : /Server started\.|IPv4 supported,\s*port:?\s*19132/i;
 }
 
 function probeTcp(host, port, timeoutMs = 1500) {
@@ -72,6 +73,7 @@ function probeTcp(host, port, timeoutMs = 1500) {
 
 function createGateway(config) {
   const wakeJobs = new Map();
+  const lastWakeAt = new Map();
   const udpClients = new Map();
   let pendingJava = 0;
   let javaServer;
@@ -102,6 +104,7 @@ function createGateway(config) {
       const result = await api('/api/servers');
       const server = (result.servers || []).find(item => item.id === serverId);
       if (!server) throw new Error('Configured ' + edition + ' server was not found.');
+      if (server.edition !== edition) throw new Error('Configured server ID does not match the ' + edition + ' edition.');
       if (server.running && server.address && Number.isInteger(server.address.port)) {
         const logs = await api('/api/servers/' + serverId + '/logs');
         if (readyPattern(edition).test(logs)) {
@@ -124,7 +127,19 @@ function createGateway(config) {
     if (wakeJobs.has(serverId)) return wakeJobs.get(serverId);
     const job = (async () => {
       console.log('Wake requested for ' + edition + ' server ' + serverId + '.');
-      await api('/api/servers/' + serverId + '/start', { method: 'POST' });
+      const result = await api('/api/servers');
+      const server = (result.servers || []).find(item => item.id === serverId);
+      if (!server) throw new Error('Configured ' + edition + ' server was not found.');
+      if (server.edition !== edition) throw new Error('Configured server ID does not match the ' + edition + ' edition.');
+      if (!server.running) {
+        const elapsed = Date.now() - (lastWakeAt.get(serverId) || 0);
+        if (elapsed < config.wakeCooldownMs) {
+          const seconds = Math.ceil((config.wakeCooldownMs - elapsed) / 1000);
+          throw new Error('Wake cooldown active; retry in ' + seconds + ' seconds.');
+        }
+        lastWakeAt.set(serverId, Date.now());
+        await api('/api/servers/' + serverId + '/start', { method: 'POST' });
+      }
       return waitUntilReady(serverId, edition);
     })().finally(() => wakeJobs.delete(serverId));
     wakeJobs.set(serverId, job);
