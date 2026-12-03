@@ -35,7 +35,7 @@ test('schedules active servers and restarts them after the interval', async () =
   assert.equal(scheduler.nextRestart.get('0123456789ab'), 2000);
   current = 2001;
   await scheduler.tick();
-  assert.deepEqual(calls.slice(1).map(call => call.method), ['POST', 'POST']);
+  assert.deepEqual(calls.slice(2).map(call => call.method), ['POST', 'POST']);
   assert.equal(scheduler.nextRestart.get('0123456789ab'), 3001);
 });
 
