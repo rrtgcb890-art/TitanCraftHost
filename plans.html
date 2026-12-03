@@ -42,6 +42,9 @@
     .footnote{max-width:800px;margin:24px auto 0;padding:15px 17px;border:1px solid #55cbd733;border-radius:12px;background:#35bfd00c;color:#9eabc9;font-size:11px;line-height:1.7;text-align:center}
     footer{text-align:center;color:#7582a5;font-size:10px;margin-top:42px}
     @media(max-width:760px){header{margin-bottom:42px}.grid{grid-template-columns:1fr;max-width:440px;margin-left:auto;margin-right:auto}.description{min-height:0}.wrap{padding-top:22px}}
+
+    .checkout-backdrop{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:18px;background:#050812dd;backdrop-filter:blur(8px)}
+    .checkout-backdrop.open{display:grid}.checkout-box{width:min(100%,470px);padding:25px;border:1px solid #8e70ff77;border-radius:18px;background:#1b2142;box-shadow:0 22px 80px #000b}.checkout-box h2{margin:0 0 8px}.checkout-box p{color:#c2c9df;line-height:1.6}.checkout-box .pay-number{font-size:24px;font-weight:800;letter-spacing:1px;color:#fff}.checkout-box label{display:block;margin:18px 0 7px;font-size:13px;color:#c2c9df}.checkout-box input{width:100%;padding:13px;border:1px solid #69749a;border-radius:9px;background:#10172e;color:#fff;font:inherit}.checkout-actions{display:flex;gap:10px;margin-top:16px}.checkout-actions button{flex:1;padding:12px;border:0;border-radius:9px;font:inherit;font-weight:800;cursor:pointer}.checkout-actions .confirm{background:#a88aff;color:#151329}.checkout-actions .close{background:#303958;color:#fff}.checkout-warning{padding:11px;border:1px solid #e8bd5c66;border-radius:9px;background:#e8bd5c12;color:#f7dda0!important;font-size:12px}
   </style>
 </head>
 <body>
@@ -66,7 +69,7 @@
           <div class="spec"><span>Edition</span><b>Java + Bedrock*</b></div>
         </div>
         <p class="description">A premium starting point for a growing Minecraft community.</p>
-        <button class="cta" type="button" disabled>Subscriptions opening soon</button>
+        <button class="cta" type="button" data-buy-plan>Buy this plan</button>
       </article>
       <article class="plan featured">
         <span class="tag">TITAN</span>
@@ -77,7 +80,7 @@
           <div class="spec"><span>Edition</span><b>Java + Bedrock*</b></div>
         </div>
         <p class="description">More room for larger worlds and busier communities.</p>
-        <button class="cta" type="button" disabled>Subscriptions opening soon</button>
+        <button class="cta" type="button" data-buy-plan>Buy this plan</button>
       </article>
       <article class="plan">
         <span class="tag">TITAN PRO</span>
@@ -88,7 +91,7 @@
           <div class="spec"><span>Edition</span><b>Java + Bedrock*</b></div>
         </div>
         <p class="description">The highest-capacity tier in the planned TitanCraftHost lineup.</p>
-        <button class="cta" type="button" disabled>Subscriptions opening soon</button>
+        <button class="cta" type="button" data-buy-plan>Buy this plan</button>
       </article>
     </section>
     <p class="footnote">*Java and Bedrock support is planned, subject to host configuration. Prices and resource allocations are previews, not active offers. Checkout, recurring billing, server capacity, and customer provisioning are not connected yet. No payment is being accepted through this page.</p>
@@ -100,5 +103,8 @@
     </section>
     <footer>© 2026 TitanCraftHost · Crafted for your next adventure</footer>
   </main>
+
+  <div class="checkout-backdrop" id="checkoutPreview" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle"><div class="checkout-box"><span class="tag">CHECKOUT PREVIEW</span><h2 id="checkoutTitle">Complete your plan request</h2><p id="selectedPlan"></p><p>Guardian-managed bKash contact:</p><div class="pay-number">01354233072</div><p>For a real purchase, first confirm the plan, price and server availability with the adult account holder. This page is only a preview and does not process payments.</p><form id="demoPaymentForm"><label for="demoTransactionId">Transaction ID / payment code (demo field)</label><input id="demoTransactionId" name="transactionId" autocomplete="off" placeholder="Enter a sample code to preview" maxlength="64"><p class="checkout-warning">Demo only: this field is not sent, saved, or verified. Never share your bKash PIN or OTP.</p><div class="checkout-actions"><button class="confirm" type="submit">Preview submission</button><button class="close" type="button" id="closeCheckout">Close</button></div></form><p id="demoResult" aria-live="polite"></p></div></div>
+  <script>(()=>{const modal=document.getElementById('checkoutPreview'),planText=document.getElementById('selectedPlan'),form=document.getElementById('demoPaymentForm'),result=document.getElementById('demoResult');document.querySelectorAll('[data-buy-plan]').forEach(button=>button.addEventListener('click',()=>{const card=button.closest('.plan');planText.textContent=card.querySelector('.tag').textContent.trim()+' — '+card.querySelector('.price').textContent.trim()+' '+card.querySelector('.period').textContent.trim();form.reset();result.textContent='';modal.classList.add('open')}));document.getElementById('closeCheckout').addEventListener('click',()=>modal.classList.remove('open'));modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('open')});form.addEventListener('submit',e=>{e.preventDefault();result.textContent='Preview complete. No payment details were sent, saved, or verified.';form.reset()})})();</script>
 </body>
 </html>
