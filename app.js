@@ -158,7 +158,7 @@ function details(id) {
     ? '<section style="margin-top:18px"><h3>Java console</h3><form id="serverCommandForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="serverCommandInput" maxlength="160" placeholder="Enter a server command" autocomplete="off" required style="flex:1;min-width:180px"><button class="button-primary" id="sendServerCommand" type="submit">Send</button></form><pre id="serverCommandOutput" style="white-space:pre-wrap;max-height:110px;overflow:auto;padding:12px;border-radius:10px;background:#10152a;color:#dbe5ff">Command output will appear here.</pre></section>'
     : '<p class="auth-message">Console commands are currently available for Java servers only.</p>';
   $('#detailContent').innerHTML = '<div class="dialog-top"><div><span class="kicker">YOUR SERVER</span><h2>' + escapeHtml(server.name) + '</h2></div><button class="close" id="closeDetail">×</button></div>' +
-    '<div class="detail-meta"><b>Edition:</b> ' + escapeHtml(server.edition) + '<br><b>Version:</b> ' + escapeHtml(server.version) + '<br><b>Software:</b> ' + escapeHtml(server.software) + '<br><b>Status:</b> ' + escapeHtml(server.status || 'unknown') + '</div>' +
+    '<div class="detail-meta"><b>Edition:</b> ' + escapeHtml(server.edition) + '<br><b>Version:</b> ' + escapeHtml(server.version) + '<br><b>Software:</b> ' + escapeHtml(server.software) + '<br><b>RAM:</b> ' + escapeHtml(server.memoryMb ? (server.memoryMb >= 1024 ? (server.memoryMb / 1024) + ' GB' : server.memoryMb + ' MB') : 'Not reported') + '<br><b>Storage:</b> ' + escapeHtml(server.diskGb ? server.diskGb + ' GB' : 'Not reported') + '<br><b>Status:</b> ' + escapeHtml(server.status || 'unknown') + '</div>' +
     '<div class="detail-actions"><button class="button-secondary" id="startServer" ' + (server.running ? 'disabled' : '') + '>Start</button><button class="button-secondary" id="stopServer" ' + (!server.running ? 'disabled' : '') + '>Stop</button><button class="button-secondary" id="loadServerLogs">Load logs</button><button class="button-primary" id="detailOk">Done</button></div>' +
     '<pre id="serverLogs" style="white-space:pre-wrap;max-height:180px;overflow:auto;padding:12px;border-radius:10px;background:#10152a;color:#dbe5ff">Click “Load logs” to view recent server output.</pre>' + consolePanel +
     '<p class="auth-message" id="serverActionMessage" aria-live="polite"></p>';
@@ -203,7 +203,31 @@ async function serverAction(id, action) {
   } catch (error) { message.textContent = error.message; }
 }
 const createDialog = $('#createDialog');
-function openCreate() { createDialog.showModal(); }
+async function loadResourceLimits() {
+  const note = $('#resourceLimits');
+  try {
+    const limits = await api('/api/limits');
+    const ram = $('#memoryMb'); const disk = $('#diskGb');
+    ram.replaceChildren();
+    for (let mb = limits.minMemoryMb; mb <= limits.maxMemoryMb; mb += 256) {
+      const option = document.createElement('option'); option.value = String(mb);
+      option.textContent = mb >= 1024 && mb % 1024 === 0 ? (mb / 1024) + ' GB' : mb + ' MB'; ram.append(option);
+    }
+    if (Number(limits.maxMemoryMb) % 256 !== 0 && limits.maxMemoryMb > 512) { const o=document.createElement('option'); o.value=String(limits.maxMemoryMb); o.textContent=limits.maxMemoryMb+' MB'; ram.append(o); }
+    disk.replaceChildren();
+    for (let gb = limits.minDiskGb; gb <= limits.maxDiskGb; gb++) { const option=document.createElement('option'); option.value=String(gb); option.textContent=gb+' GB'; disk.append(option); }
+    ram.value = String(Math.min(1024, limits.maxMemoryMb)); disk.value = String(Math.min(5, limits.maxDiskGb));
+    note.textContent = 'Host limits: ' + limits.minMemoryMb + '–' + limits.maxMemoryMb + ' MB RAM · ' + limits.minDiskGb + '–' + limits.maxDiskGb + ' GB storage.';
+  } catch (error) { note.textContent = 'Could not load host resource limits: ' + error.message; }
+}
+function syncSoftwareOptions() {
+  const edition = document.querySelector('input[name=edition]:checked').value;
+  const software = $('#software');
+  software.disabled = edition === 'Bedrock';
+  if (edition === 'Bedrock') software.value = 'Vanilla';
+}
+document.querySelectorAll('input[name=edition]').forEach(input => input.addEventListener('change', syncSoftwareOptions));
+function openCreate() { createDialog.showModal(); syncSoftwareOptions(); void loadResourceLimits(); }
 ['#newServerBtn', '#newServerBtn2', '#emptyCreate', '#heroCreateBtn'].forEach(selector => $(selector).onclick = openCreate);
 $('#createForm').addEventListener('submit', event => {
   event.preventDefault(); event.stopImmediatePropagation();
@@ -212,7 +236,7 @@ $('#createForm').addEventListener('submit', event => {
   const edition = document.querySelector('input[name=edition]:checked').value;
   api('/api/servers', { method: 'POST', body: JSON.stringify({
     name: $('#serverName').value.trim(), edition, version: $('#version').value || 'latest',
-    software: edition === 'Bedrock' ? 'Vanilla' : $('#software').value, memoryMb: 1024
+    software: edition === 'Bedrock' ? 'Vanilla' : $('#software').value, memoryMb: Number($('#memoryMb').value), diskGb: Number($('#diskGb').value)
   }) }).then(async result => {
     createDialog.close(); event.target.reset(); await loadServers();
     if (result.note) $('#apiMsg').textContent = result.note;
