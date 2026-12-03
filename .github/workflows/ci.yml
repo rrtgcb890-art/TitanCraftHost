@@ -6,12 +6,14 @@ on:
       - main
       - feature/player-join-auto-wake
       - feature/user-server-ownership
-      - feature/user-server-ownership
       - feature/multi-server-auto-wake
+      - feature/24-7-monitoring-recovery
   pull_request:
     branches:
       - main
       - feature/player-join-auto-wake
+      - feature/user-server-ownership
+      - feature/24-7-monitoring-recovery
   workflow_dispatch:
 
 permissions:
@@ -46,8 +48,8 @@ jobs:
       - name: Check website JavaScript syntax
         run: node --check app.js
 
-      - name: Check backup script syntax
-        run: bash -n backend/backup.sh
+      - name: Check backup and monitoring scripts syntax
+        run: bash -n backend/backup.sh && bash -n backend/restore.sh && bash -n backend/monitor.sh
 
       - name: Run backend unit tests
         working-directory: backend
