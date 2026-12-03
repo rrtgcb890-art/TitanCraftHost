@@ -25,7 +25,7 @@
     h1 span{color:var(--purple)}
     .intro p{color:var(--muted);font-size:14px;line-height:1.7;margin:0}
     .preview{width:max-content;max-width:100%;margin:22px auto 0;padding:8px 13px;border:1px solid #ffbf7644;border-radius:30px;background:#ffb36b12;color:#ffd09c;font-size:10px;font-weight:800;letter-spacing:.5px}
-    .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:stretch;margin-top:38px}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:stretch;margin-top:38px}
     .plan{position:relative;display:flex;flex-direction:column;padding:25px 22px 22px;border:1px solid #ffffff20;border-radius:19px;background:linear-gradient(155deg,#252b50,#191f3d 78%);box-shadow:0 18px 55px #0003;overflow:hidden}
     .plan.featured{border-color:#a88aff88;box-shadow:0 18px 60px #8e70ff20}
     .plan.featured:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#9d78ff,#6be6ef)}
@@ -56,10 +56,22 @@
     <section class="intro">
       <span class="kicker">CHOOSE YOUR NEXT WORLD</span>
       <h1>Premium plans.<br><span>Built for bigger adventures.</span></h1>
-      <p>Three simple Minecraft hosting tiers. Choose the capacity that fits your community.</p>
+      <p>Four Minecraft hosting tiers, including a free plan. Choose the capacity that fits your community.</p>
       <div class="preview">PLAN PREVIEW · SUBSCRIPTIONS NOT OPEN YET</div>
     </section>
     <section class="grid" aria-label="Monthly hosting plans">
+      <article class="plan">
+        <span class="tag">FREE</span>
+        <div class="price">৳0</div><div class="period">forever · free plan</div>
+        <div class="specs">
+          <div class="spec"><span>Memory</span><b>4 GB RAM</b></div>
+          <div class="spec"><span>Storage</span><b>10 GB</b></div>
+          <div class="spec"><span>Edition</span><b>Java + Bedrock*</b></div>
+          <div class="spec"><span>Players</span><b>20 players</b></div>
+        </div>
+        <p class="description">A free starting point for a small Minecraft community.</p>
+        <button class="cta" type="button" data-buy-plan>Choose this plan</button>
+      </article>
       <article class="plan">
         <span class="tag">DIAMOND</span>
         <div class="price">৳950</div><div class="period">per month · proposed price</div>
@@ -67,6 +79,7 @@
           <div class="spec"><span>Memory</span><b>8 GB RAM</b></div>
           <div class="spec"><span>Storage</span><b>25 GB</b></div>
           <div class="spec"><span>Edition</span><b>Java + Bedrock*</b></div>
+          <div class="spec"><span>Players</span><b>75 players</b></div>
         </div>
         <p class="description">A premium starting point for a growing Minecraft community.</p>
         <button class="cta" type="button" data-buy-plan>Buy this plan</button>
@@ -78,6 +91,7 @@
           <div class="spec"><span>Memory</span><b>12 GB RAM</b></div>
           <div class="spec"><span>Storage</span><b>30 GB</b></div>
           <div class="spec"><span>Edition</span><b>Java + Bedrock*</b></div>
+          <div class="spec"><span>Players</span><b>90 players</b></div>
         </div>
         <p class="description">More room for larger worlds and busier communities.</p>
         <button class="cta" type="button" data-buy-plan>Buy this plan</button>
@@ -89,12 +103,13 @@
           <div class="spec"><span>Memory</span><b>16 GB RAM</b></div>
           <div class="spec"><span>Storage</span><b>32 GB</b></div>
           <div class="spec"><span>Edition</span><b>Java + Bedrock*</b></div>
+          <div class="spec"><span>Players</span><b>120 players</b></div>
         </div>
         <p class="description">The highest-capacity tier in the planned TitanCraftHost lineup.</p>
         <button class="cta" type="button" data-buy-plan>Buy this plan</button>
       </article>
     </section>
-    <p class="footnote">*Java and Bedrock support is planned, subject to host configuration. Prices and resource allocations are previews, not active offers. Checkout, recurring billing, server capacity, and customer provisioning are not connected yet. No payment is being accepted through this page.</p>
+    <p class="footnote">*Player counts are planned limits, not tested guarantees; actual capacity depends on server configuration, plugins, world size and host performance. Java and Bedrock support is planned, subject to host configuration. Prices and resource allocations are previews, not active offers. Checkout, recurring billing, server capacity, and customer provisioning are not connected yet. No payment is being accepted through this page.</p>
         <section class="footnote" aria-label="Manual bKash payment information">
       <strong>Manual bKash payment (guardian-managed)</strong>
       <p>Payment contact: <strong>01354233072</strong></p>
