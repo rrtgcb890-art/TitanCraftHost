@@ -107,7 +107,7 @@ app.post('/api/servers', asyncRoute(async (req, res) => {
       Memory: ram * 1024 * 1024,
       NanoCpus: 1_000_000_000,
       RestartPolicy: { Name: 'unless-stopped' },
-      Binds: [DATA_DIR + '/worlds/' + id + ':/data'],
+      Binds: ['titancrafthost-world-' + id + ':/data'],
       SecurityOpt: ['no-new-privileges:true'],
       CapDrop: ['ALL']
     },
