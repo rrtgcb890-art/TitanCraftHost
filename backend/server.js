@@ -58,6 +58,7 @@ app.use(cors({ origin(origin, cb) {
 app.use(express.json({ limit: '16kb' }));
 app.use(rateLimit({ windowMs: 60_000, limit: 60, standardHeaders: true, legacyHeaders: false }));
 app.get('/health', (req, res) => res.json({ ok: true, service: 'TitanCraftHost API', mode: 'multi-user-beta' }));
+app.get('/api/limits', (req, res) => res.json({ minMemoryMb: 512, maxMemoryMb: MAX_MEMORY_MB, minDiskGb: 1, maxDiskGb: MAX_SERVER_DISK_GB }));
 const MIN_FREE_DISK_GB = Math.max(1, Number(process.env.MIN_FREE_DISK_GB || 5));
 app.get('/health/ready', asyncRoute(async (req, res) => {
   let dockerReady = false;
@@ -105,7 +106,7 @@ app.post('/api/auth/logout', (req, res) => {
 function publicRecord(r, inspect, includeInternalAddress = false) {
   return {
     id: r.id, name: r.name, edition: r.edition, version: r.version,
-    software: r.software, diskGb: r.diskGb || null, createdAt: r.createdAt,
+    software: r.software, memoryMb: r.memoryMb || null, diskGb: r.diskGb || null, createdAt: r.createdAt,
     status: inspect?.State?.Status || 'unknown',
     running: Boolean(inspect?.State?.Running),
     address: includeInternalAddress && inspect?.NetworkSettings?.Ports ? portsFor(r, inspect.NetworkSettings.Ports) : null
