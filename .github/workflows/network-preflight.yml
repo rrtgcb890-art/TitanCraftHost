@@ -1,0 +1,20 @@
+name: Network preflight script syntax
+
+on:
+  push:
+    branches:
+      - feature/user-server-ownership
+  pull_request:
+    branches:
+      - feature/user-server-ownership
+
+permissions:
+  contents: read
+
+jobs:
+  shell-syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate network preflight script
+        run: bash -n backend/network-preflight.sh

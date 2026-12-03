@@ -1,0 +1,9 @@
+[Unit]
+Description=TitanCraftHost platform health watchdog
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/default/titancrafthost-watchdog
+ExecStart=/opt/titancrafthost/backend/monitor.sh

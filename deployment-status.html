@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11152d">
+<title>TitanCraftHost · Deployment status</title>
+<style>
+:root{color-scheme:dark;--bg:#0d1022;--panel:#171c35;--muted:#9aa5c4;--line:#2b3355;--purple:#a88bff;--green:#65d6a2;--amber:#f2c36b}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#25204b 0,transparent 45%),var(--bg);color:#f5f6ff;font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;padding:32px 18px}
+main{max-width:850px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.brand{font-weight:900;letter-spacing:.08em}.brand span{color:var(--purple)}a{color:#c8b8ff}.eyebrow{color:var(--purple);font-size:12px;font-weight:800;letter-spacing:.14em;margin-top:42px}h1{font-size:clamp(32px,7vw,52px);line-height:1.08;margin:10px 0}p{color:var(--muted)}.notice{border:1px solid #725b35;background:#2a2419;color:#f7dca5;padding:15px 17px;border-radius:14px;margin:24px 0}.panel{background:rgba(23,28,53,.92);border:1px solid var(--line);border-radius:18px;padding:22px;margin:18px 0}.panel h2{margin:0 0 6px;font-size:20px}.item{display:flex;gap:14px;align-items:flex-start;padding:15px 0;border-top:1px solid var(--line)}.item:first-of-type{border-top:0}.mark{flex:0 0 27px;height:27px;border-radius:50%;display:grid;place-items:center;font-weight:900;background:#15372d;color:var(--green)}.pending .mark{background:#3a3020;color:var(--amber)}.item b{display:block}.item p{margin:3px 0 0;font-size:14px}.tag{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--green)}.pending .tag{color:var(--amber)}.foot{font-size:13px;border-top:1px solid var(--line);padding-top:18px;margin-top:28px}
+</style>
+</head>
+<body><main>
+<div class="top"><div class="brand">TITAN<span>CRAFT</span>HOST</div><a href="index.html">← Back to control panel</a></div>
+<div class="eyebrow">PROJECT DEPLOYMENT TRACKER</div>
+<h1>Production launch status</h1>
+<p>A transparent checklist for bringing TitanCraftHost online. This page tracks repository work separately from production-host work.</p>
+<div class="notice"><b>Not live yet.</b> GitHub CI passing does not mean a production Minecraft host is deployed. The production host and external game connectivity have not been verified.</div>
+<section class="panel"><h2>Completed repository work</h2>
+<div class="item"><span class="mark">✓</span><div><b>Backend repository and CI checks</b><p>Latest reported GitHub Actions checks passed on <code>feature/user-server-ownership</code>.</p><span class="tag">COMPLETED</span></div></div>
+<div class="item"><span class="mark">✓</span><div><b>Minecraft world backup path fix</b><p>Backup script updated to locate managed containers' bind-mounted world directories.</p><span class="tag">COMMITTED · NOT RESTORE-TESTED ON A HOST</span></div></div>
+<div class="item"><span class="mark">✓</span><div><b>Private-by-default backend configuration</b><p>Registration remains disabled by default; the host API secret belongs in private host configuration, never browser code or public repository files.</p><span class="tag">CONFIGURATION REVIEWED</span></div></div>
+</section>
+<section class="panel"><h2>Production work still required</h2>
+<div class="item pending"><span class="mark">!</span><div><b>Dedicated Linux production server</b><p>Provide a separate always-on server. A GitHub Codespace is a development environment, not permanent hosting.</p><span class="tag">NEEDS PRODUCTION HOST</span></div></div>
+<div class="item pending"><span class="mark">!</span><div><b>XFS storage and per-world quotas</b><p>Prepare an XFS filesystem mounted for the world directory with project quotas enabled, then install and verify the storage agent.</p><span class="tag">NOT CONFIGURED / VERIFIED</span></div></div>
+<div class="item pending"><span class="mark">!</span><div><b>Private API configuration</b><p>Generate a strong API token on the host, configure the allowed web origin and Docker group ID, and keep secrets out of chat and Git.</p><span class="tag">HOST CONFIGURATION REQUIRED</span></div></div>
+<div class="item pending"><span class="mark">!</span><div><b>Deploy backend services</b><p>Install supported Node.js and Docker Compose, configure the host environment, then start and verify the API, gateway and restart scheduler.</p><span class="tag">NOT DEPLOYED</span></div></div>
+<div class="item pending"><span class="mark">!</span><div><b>Public game networking</b><p>Configure provider and host firewall rules for Java TCP 25565 and Bedrock UDP 19132. Keep the API and Docker control interfaces private.</p><span class="tag">NOT VERIFIED</span></div></div>
+<div class="item pending"><span class="mark">!</span><div><b>External Java and Bedrock connection tests</b><p>Join from clients outside the host network and verify both editions work reliably.</p><span class="tag">NOT TESTED</span></div></div>
+<div class="item pending"><span class="mark">!</span><div><b>Backup and restore drill</b><p>Run a real backup on the production host and prove a world can be restored successfully.</p><span class="tag">NOT TESTED</span></div></div>
+</section>
+<p class="foot">Status last updated: 3 December 2026 · This tracker is informational. It does not perform deployment, configure a server, or verify live services automatically.</p>
+</main></body></html>

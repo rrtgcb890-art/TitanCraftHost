@@ -8,9 +8,12 @@ services:
       DATA_DIR: /data
     ports:
       - "127.0.0.1:3000:3000"
+    group_add:
+      - "${DOCKER_GID:-999}"
     volumes:
       - ./data:/data
       - /var/run/docker.sock:/var/run/docker.sock
+      - /run/titancrafthost-storage:/run/titancrafthost-storage
     read_only: true
     tmpfs:
       - /tmp
@@ -20,7 +23,7 @@ services:
       test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
       interval: 10s
       timeout: 3s
-      retries: 10
+      retries: 3
       start_period: 10s
 
   titancraft-gateway:
@@ -40,6 +43,12 @@ services:
       - /tmp
     security_opt:
       - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 15s
 
   titancraft-restart-scheduler:
     build: .

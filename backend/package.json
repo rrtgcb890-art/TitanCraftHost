@@ -2,15 +2,17 @@
   "name": "titancrafthost-backend",
   "version": "0.2.0",
   "private": true,
-  "description": "Single-owner beta API and player-join auto-wake gateway for Minecraft servers",
+  "description": "Multi-user beta API with per-user server ownership and player-join auto-wake",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
     "start:gateway": "node gateway.js",
-    "check": "node --check server.js && node --check gateway.js",
+    "check": "node --check server.js && node --check storage-client.js && node --check auth-store.js && node --check server-access.js && node --check resource-limits.js && node --check gateway.js && node --check restart-scheduler.js && node --check storage-agent.js",
     "test": "node --test"
   },
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "cors": "^2.8.5",
     "dockerode": "^4.0.7",
