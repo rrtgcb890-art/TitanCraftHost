@@ -154,14 +154,44 @@ function render() {
 function details(id) {
   const server = servers.find(item => item.id === id);
   if (!server) return;
+  const consolePanel = server.edition === 'Java'
+    ? '<section style="margin-top:18px"><h3>Java console</h3><form id="serverCommandForm" style="display:flex;gap:8px;flex-wrap:wrap"><input id="serverCommandInput" maxlength="160" placeholder="Enter a server command" autocomplete="off" required style="flex:1;min-width:180px"><button class="button-primary" id="sendServerCommand" type="submit">Send</button></form><pre id="serverCommandOutput" style="white-space:pre-wrap;max-height:110px;overflow:auto;padding:12px;border-radius:10px;background:#10152a;color:#dbe5ff">Command output will appear here.</pre></section>'
+    : '<p class="auth-message">Console commands are currently available for Java servers only.</p>';
   $('#detailContent').innerHTML = '<div class="dialog-top"><div><span class="kicker">YOUR SERVER</span><h2>' + escapeHtml(server.name) + '</h2></div><button class="close" id="closeDetail">×</button></div>' +
     '<div class="detail-meta"><b>Edition:</b> ' + escapeHtml(server.edition) + '<br><b>Version:</b> ' + escapeHtml(server.version) + '<br><b>Software:</b> ' + escapeHtml(server.software) + '<br><b>Status:</b> ' + escapeHtml(server.status || 'unknown') + '</div>' +
-    '<div class="detail-actions"><button class="button-secondary" id="startServer" ' + (server.running ? 'disabled' : '') + '>Start</button><button class="button-secondary" id="stopServer" ' + (!server.running ? 'disabled' : '') + '>Stop</button><button class="button-primary" id="detailOk">Done</button></div>' +
+    '<div class="detail-actions"><button class="button-secondary" id="startServer" ' + (server.running ? 'disabled' : '') + '>Start</button><button class="button-secondary" id="stopServer" ' + (!server.running ? 'disabled' : '') + '>Stop</button><button class="button-secondary" id="loadServerLogs">Load logs</button><button class="button-primary" id="detailOk">Done</button></div>' +
+    '<pre id="serverLogs" style="white-space:pre-wrap;max-height:180px;overflow:auto;padding:12px;border-radius:10px;background:#10152a;color:#dbe5ff">Click “Load logs” to view recent server output.</pre>' + consolePanel +
     '<p class="auth-message" id="serverActionMessage" aria-live="polite"></p>';
   $('#detailDialog').showModal();
   $('#closeDetail').onclick = $('#detailOk').onclick = () => $('#detailDialog').close();
   $('#startServer').onclick = () => serverAction(id, 'start');
   $('#stopServer').onclick = () => serverAction(id, 'stop');
+  $('#loadServerLogs').onclick = async () => {
+    const output = $('#serverLogs');
+    output.textContent = 'Loading recent logs…';
+    try { output.textContent = await api('/api/servers/' + encodeURIComponent(id) + '/logs'); }
+    catch (error) { output.textContent = error.message; }
+  };
+  if (server.edition === 'Java') {
+    $('#serverCommandForm').addEventListener('submit', async event => {
+      event.preventDefault();
+      const input = $('#serverCommandInput');
+      const button = $('#sendServerCommand');
+      const output = $('#serverCommandOutput');
+      const command = input.value.trim();
+      if (!command) return;
+      button.disabled = true;
+      output.textContent = 'Sending command…';
+      try {
+        const result = await api('/api/servers/' + encodeURIComponent(id) + '/command', {
+          method: 'POST', body: JSON.stringify({ command })
+        });
+        output.textContent = result.output || '(No output returned)';
+        input.value = '';
+      } catch (error) { output.textContent = error.message; }
+      finally { button.disabled = false; }
+    });
+  }
 }
 async function serverAction(id, action) {
   const message = $('#serverActionMessage');
