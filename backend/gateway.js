@@ -15,6 +15,14 @@ function parsePort(value, fallback, name) {
   return port;
 }
 
+function parsePositive(value, fallback, name, max = 3600000) {
+  const number = Number(value || fallback);
+  if (!Number.isInteger(number) || number < 1 || number > max) {
+    throw new Error(name + ' must be a positive integer no greater than ' + max + '.');
+  }
+  return number;
+}
+
 function parseConfig(env = process.env) {
   const token = env.API_TOKEN || '';
   if (token.length < 32 || token.includes('REPLACE_WITH')) {
@@ -33,12 +41,12 @@ function parseConfig(env = process.env) {
     javaPort: parsePort(env.JAVA_GATEWAY_PORT, 25565, 'JAVA_GATEWAY_PORT'),
     bedrockPort: parsePort(env.BEDROCK_GATEWAY_PORT, 19132, 'BEDROCK_GATEWAY_PORT'),
     healthPort: parsePort(env.GATEWAY_HEALTH_PORT, 3001, 'GATEWAY_HEALTH_PORT'),
-    readyTimeoutMs: parsePort(env.WAKE_TIMEOUT_MS, 180000, 'WAKE_TIMEOUT_MS'),
-    pollMs: parsePort(env.WAKE_POLL_MS, 2500, 'WAKE_POLL_MS'),
-    tcpClientLimit: parsePort(env.MAX_PENDING_JAVA_CLIENTS, 128, 'MAX_PENDING_JAVA_CLIENTS'),
-    udpClientLimit: parsePort(env.MAX_BEDROCK_CLIENTS, 2048, 'MAX_BEDROCK_CLIENTS'),
-    udpIdleMs: parsePort(env.BEDROCK_SESSION_IDLE_MS, 300000, 'BEDROCK_SESSION_IDLE_MS'),
-    maxQueuedPackets: parsePort(env.MAX_QUEUED_BEDROCK_PACKETS, 16, 'MAX_QUEUED_BEDROCK_PACKETS')
+    readyTimeoutMs: parsePositive(env.WAKE_TIMEOUT_MS, 180000, 'WAKE_TIMEOUT_MS', 600000),
+    pollMs: parsePositive(env.WAKE_POLL_MS, 2500, 'WAKE_POLL_MS', 30000),
+    tcpClientLimit: parsePositive(env.MAX_PENDING_JAVA_CLIENTS, 128, 'MAX_PENDING_JAVA_CLIENTS', 4096),
+    udpClientLimit: parsePositive(env.MAX_BEDROCK_CLIENTS, 2048, 'MAX_BEDROCK_CLIENTS', 10000),
+    udpIdleMs: parsePositive(env.BEDROCK_SESSION_IDLE_MS, 300000, 'BEDROCK_SESSION_IDLE_MS'),
+    maxQueuedPackets: parsePositive(env.MAX_QUEUED_BEDROCK_PACKETS, 16, 'MAX_QUEUED_BEDROCK_PACKETS', 64)
   };
 }
 
@@ -147,6 +155,7 @@ function createGateway(config) {
         const upstream = net.createConnection(target);
         upstream.setTimeout(config.readyTimeoutMs);
         upstream.once('connect', () => {
+          clearTimeout(timer);
           upstream.setTimeout(0);
           if (client.destroyed) return upstream.destroy();
           client.pipe(upstream);
