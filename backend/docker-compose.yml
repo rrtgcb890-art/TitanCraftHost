@@ -40,3 +40,21 @@ services:
       - /tmp
     security_opt:
       - no-new-privileges:true
+
+  titancraft-restart-scheduler:
+    build: .
+    container_name: titancraft-restart-scheduler
+    command: ["node", "restart-scheduler.js"]
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      API_BASE_URL: http://127.0.0.1:3000
+    network_mode: host
+    depends_on:
+      titancraft-api:
+        condition: service_healthy
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
