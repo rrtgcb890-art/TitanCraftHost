@@ -61,12 +61,12 @@ for file in servers.json users.json sessions.json; do
   if [[ -f "$DATA_DIR/$file" ]]; then cp -p "$DATA_DIR/$file" "$stage/database/$file"; fi
 done
 
+# Minecraft worlds are bind-mounted from WORLD_ROOT into each container's /data.
+# Use Docker's resolved mount source so both bind mounts and named volumes are backed up.
 for id in "${managed[@]}"; do
-  volume="$(docker inspect -f '{{range .Mounts}}{{if and (eq .Destination "/data") (eq .Type "volume")}}{{.Name}}{{end}}{{end}}' "$id")"
-  [[ -n "$volume" ]] || continue
-  mountpoint="$(docker volume inspect -f '{{.Mountpoint}}' "$volume")"
-  [[ -d "$mountpoint" ]] || { echo "Missing volume mountpoint: $volume" >&2; exit 1; }
-  tar -C "$mountpoint" -czf "$stage/worlds/$volume.tar.gz" .
+  world_source="$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Source}}{{end}}{{end}}' "$id")"
+  [[ -n "$world_source" && -d "$world_source" ]] || { echo "Missing /data mount source for managed container: $id" >&2; exit 1; }
+  tar -C "$world_source" -czf "$stage/worlds/$id.tar.gz" .
 done
 
 archive="$BACKUP_DIR/titancrafthost-$(date -u +%Y%m%dT%H%M%SZ).tar.gz"
