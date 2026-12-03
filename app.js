@@ -4,24 +4,7 @@ let servers = [];
 let account = null;
 let sessionToken = sessionStorage.getItem('titancraft_session') || '';
 let apiBase = localStorage.getItem('titancraft_api_url') || '';
-const authCard = $('.auth-card');
-const authTabs = $('.auth-tabs');
-const apiLabel = document.createElement('label');
-apiLabel.htmlFor = 'authApiUrl';
-apiLabel.textContent = 'Hosting API URL';
-const apiInput = document.createElement('input');
-apiInput.id = 'authApiUrl';
-apiInput.type = 'url';
-apiInput.placeholder = 'https://your-host.example.com';
-apiInput.autocomplete = 'url';
-apiInput.value = apiBase;
-const apiHint = document.createElement('p');
-apiHint.className = 'panel-sub';
-apiHint.textContent = 'Connect to your TitanCraftHost server machine before signing in.';
-authCard.insertBefore(apiHint, authTabs);
-authCard.insertBefore(apiInput, apiHint);
-authCard.insertBefore(apiLabel, apiInput);
-$('.auth-legal').textContent = 'Use your account session. Never enter a host administrator API key here.';
+$('.auth-legal').textContent = 'Use your TitanCraftHost account email and password. Never enter your Gmail password.';
 $('.user-mini small').textContent = 'Personal workspace';
 $('.settings-card:last-child p').textContent = 'Your servers are linked to your account on the hosting backend. Keep your password private.';
 $('.dialog-note').textContent = 'This creates a real server owned by your account on the connected host.';
@@ -65,10 +48,6 @@ document.querySelectorAll('.show-pass').forEach(button => button.addEventListene
   input.type = input.type === 'password' ? 'text' : 'password';
   button.textContent = input.type === 'password' ? 'Show' : 'Hide';
 }));
-apiInput.addEventListener('change', () => {
-  try { apiBase = normalizeApiBase(apiInput.value); localStorage.setItem('titancraft_api_url', apiBase); }
-  catch (error) { showAuthMessage('#loginMessage', error.message, false); }
-});
 
 async function loadServers() {
   const data = await api('/api/servers');
@@ -83,7 +62,7 @@ async function enter(user) {
   $('#sideName').textContent = $('#topName').textContent = displayName;
   $('#sideAvatar').textContent = $('#topAvatar').textContent = (displayName[0] || 'P').toUpperCase();
   try { await loadServers(); }
-  catch (error) { $('#apiMsg').textContent = error.message; }
+  catch (error) { $('#emptyState').querySelector('p').textContent = 'Could not load servers: ' + error.message; }
 }
 async function leave(revoke) {
   if (revoke !== false && sessionToken && apiBase) {
@@ -104,8 +83,8 @@ async function leave(revoke) {
 }
 async function authenticate(endpoint, payload, messageId) {
   try {
-    apiBase = normalizeApiBase(apiInput.value);
-    localStorage.setItem('titancraft_api_url', apiBase);
+    if (!apiBase) throw new Error('TitanCraftHost sign-in is not configured yet. The site administrator must connect the hosting backend.');
+    apiBase = normalizeApiBase(apiBase);
     showAuthMessage(messageId, endpoint.endsWith('register') ? 'Creating your account…' : 'Signing in…', false);
     const result = await api(endpoint, { method: 'POST', body: JSON.stringify(payload) });
     sessionToken = result.token;
@@ -249,23 +228,6 @@ function switchView(view) {
   $('#pageName').textContent = view[0].toUpperCase() + view.slice(1);
 }
 document.querySelectorAll('.nav').forEach(node => node.onclick = () => switchView(node.dataset.view));
-$('#apiUrl').value = apiBase;
-async function checkHost(url) {
-  if (!url) { $('#apiMsg').textContent = 'No TITAN-LINUX host connected.'; return; }
-  try {
-    const response = await fetch(normalizeApiBase(url) + '/health', { headers: { Accept: 'application/json' } });
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    $('#apiMsg').textContent = 'Host API reachable. Sign in with an account registered on this host.';
-  } catch (error) { $('#apiMsg').textContent = 'Host API not reachable: ' + error.message; }
-}
-$('#saveApi').onclick = () => {
-  try {
-    apiBase = normalizeApiBase($('#apiUrl').value);
-    apiInput.value = apiBase;
-    localStorage.setItem('titancraft_api_url', apiBase);
-    checkHost(apiBase);
-  } catch (error) { $('#apiMsg').textContent = error.message; }
-};
 async function bootstrap() {
   if (sessionToken && apiBase) {
     try { const result = await api('/api/auth/me'); await enter(result.user); return; }
