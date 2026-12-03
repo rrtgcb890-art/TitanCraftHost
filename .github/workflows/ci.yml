@@ -6,6 +6,8 @@ on:
       - main
       - feature/player-join-auto-wake
       - feature/user-server-ownership
+      - feature/user-server-ownership
+      - feature/multi-server-auto-wake
   pull_request:
     branches:
       - main
