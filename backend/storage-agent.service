@@ -1,0 +1,24 @@
+[Unit]
+Description=TitanCraftHost XFS project quota agent
+After=local-fs.target
+RequiresMountsFor=/srv
+
+[Service]
+Type=simple
+User=root
+Group=root
+Environment=XFS_MOUNTPOINT=/srv
+Environment=WORLD_ROOT=/srv/titancrafthost/worlds
+Environment=MAX_SERVER_DISK_GB=32
+Environment=STORAGE_SOCKET=/run/titancrafthost-storage/storage.sock
+ExecStart=/usr/bin/node /opt/titancrafthost/backend/storage-agent.js
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/titancrafthost /etc/projects /etc/projid /run/titancrafthost-storage
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

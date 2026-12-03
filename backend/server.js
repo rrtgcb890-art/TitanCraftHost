@@ -11,6 +11,7 @@ const crypto = require('node:crypto');
 const { createAuthStore } = require('./auth-store');
 const { canAccessRecord, visibleRecords } = require('./server-access');
 const { allocationError } = require('./resource-limits');
+const { provisionWorld } = require('./storage-client');
 
 const app = express();
 const docker = new Docker({ socketPath: '/var/run/docker.sock' });
@@ -24,6 +25,9 @@ const MAX_TOTAL_MEMORY_MB = Math.max(512, Math.min(65536, Number(process.env.MAX
 const MAX_MEMORY_PER_USER_MB = Math.max(512, Math.min(32768, Number(process.env.MAX_MEMORY_PER_USER_MB || 2048)));
 const authStore = createAuthStore(DATA_DIR);
 const MAX_MEMORY_MB = Math.max(512, Math.min(8192, Number(process.env.MAX_MEMORY_MB || 2048)));
+const MAX_SERVER_DISK_GB = Math.max(1, Math.min(100, Number(process.env.MAX_SERVER_DISK_GB || 32)));
+const DEFAULT_SERVER_DISK_GB = Math.max(1, Math.min(MAX_SERVER_DISK_GB, Number(process.env.DEFAULT_SERVER_DISK_GB || 5)));
+const WORLD_ROOT = process.env.WORLD_ROOT || '/srv/titancrafthost/worlds';
 const ORIGINS = (process.env.CORS_ORIGIN || '').split(',').map(x => x.trim()).filter(Boolean);
 
 if (TOKEN.length < 32 || TOKEN.includes('REPLACE_WITH')) {
@@ -101,7 +105,7 @@ app.post('/api/auth/logout', (req, res) => {
 function publicRecord(r, inspect, includeInternalAddress = false) {
   return {
     id: r.id, name: r.name, edition: r.edition, version: r.version,
-    software: r.software, createdAt: r.createdAt,
+    software: r.software, diskGb: r.diskGb || null, createdAt: r.createdAt,
     status: inspect?.State?.Status || 'unknown',
     running: Boolean(inspect?.State?.Running),
     address: includeInternalAddress && inspect?.NetworkSettings?.Ports ? portsFor(r, inspect.NetworkSettings.Ports) : null
@@ -130,6 +134,8 @@ app.get('/api/servers', asyncRoute(async (req, res) => {
 }));
 app.post('/api/servers', asyncRoute(async (req, res) => {
   const { name, edition, version, software, memoryMb } = req.body || {};
+  const diskGb = Number(req.body?.diskGb || DEFAULT_SERVER_DISK_GB);
+  if (!Number.isInteger(diskGb) || diskGb < 1 || diskGb > MAX_SERVER_DISK_GB) return res.status(400).json({ error: 'Disk quota must be 1–' + MAX_SERVER_DISK_GB + ' GB on this host.' });
   if (!validName.test(String(name || ''))) return res.status(400).json({ error: 'Name must be 2–24 letters, numbers, spaces, _ or -.' });
   if (!['Java', 'Bedrock'].includes(edition)) return res.status(400).json({ error: 'Edition must be Java or Bedrock.' });
   if (!/^(latest|[0-9]+\.[0-9]+(?:\.[0-9]+)?)$/.test(String(version || ''))) return res.status(400).json({ error: 'Invalid version format.' });
@@ -156,6 +162,9 @@ app.post('/api/servers', asyncRoute(async (req, res) => {
       ? ['EULA=TRUE', 'VERSION=' + version, 'SERVER_NAME=' + name]
       : ['EULA=TRUE', 'VERSION=' + version, 'TYPE=' + (software || 'PAPER'), 'MEMORY=' + Math.max(512, ram - 256) + 'M', 'ENABLE_RCON=true', 'RCON_PASSWORD=' + crypto.randomBytes(24).toString('hex')];
     const binds = [{ HostIp: '127.0.0.1', HostPort: '0' }];
+    let world;
+    try { world = await provisionWorld(id, diskGb); }
+    catch (error) { pendingReservations.delete(reservationId); return res.status(503).json({ error: 'This host cannot safely provision a disk quota. No server was created.' }); }
     const container = await docker.createContainer({
       Image: image, name: containerName, Env: env,
       ExposedPorts: { [portKey]: {} },
@@ -166,13 +175,13 @@ app.post('/api/servers', asyncRoute(async (req, res) => {
         NanoCpus: 1_000_000_000,
         PidsLimit: 256,
         RestartPolicy: { Name: 'unless-stopped' },
-        Binds: ['titancrafthost-world-' + id + ':/data'],
+        Binds: [world.path + ':/data'],
         SecurityOpt: ['no-new-privileges:true'],
         CapDrop: ['ALL']
       },
       Labels: { 'app.titancrafthost.managed': 'true', 'app.titancrafthost.id': id }
     });
-    const record = { id, ownerId: req.auth.kind === 'user' ? req.auth.userId : null, name, edition, version, software: software || (edition === 'Java' ? 'Paper' : 'Vanilla'), memoryMb: ram, containerId: container.id, createdAt: new Date().toISOString() };
+    const record = { id, ownerId: req.auth.kind === 'user' ? req.auth.userId : null, name, edition, version, software: software || (edition === 'Java' ? 'Paper' : 'Vanilla'), memoryMb: ram, diskGb, worldPath: world.path, containerId: container.id, createdAt: new Date().toISOString() };
     records[id] = record;
     writeDb();
     pendingReservations.delete(reservationId);

@@ -66,3 +66,10 @@ jobs:
       - name: Verify generated lockfile
         working-directory: backend
         run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Check storage quota agent and client syntax
+        working-directory: backend
+        run: node --check storage-agent.js && node --check storage-client.js
+
+      - name: Check host installer syntax
+        run: bash -n backend/install-storage-agent.sh

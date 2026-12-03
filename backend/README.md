@@ -54,3 +54,15 @@ Run npm install, npm run check, and npm test in this folder. Before any public d
 - Example nightly cron entry (adjust the install path): `30 3 * * * cd /opt/TitanCraftHost/backend && /usr/bin/env bash ./backup.sh >> ./backup.log 2>&1`.
 - Copy backup archives off the host to a separate trusted storage location. A backup kept only on the same disk is not disaster recovery. Test restores on a disposable host before storing customer worlds.
 - Disk quotas remain a deployment blocker for paid plans. Before advertising a GB allowance, configure and test filesystem-level quotas for each world volume (or a storage driver that enforces per-volume limits); free-space readiness checks are not customer quotas.
+
+
+## Hard per-world disk quotas (host requirement)
+
+This backend now fails closed unless a root-owned host quota agent provisions a world directory and an XFS project hard-block limit before Docker creates the Minecraft container. Each world is bind-mounted from its own host directory; Docker named volumes alone are not a disk quota.
+
+- The host must provide a dedicated XFS filesystem mounted at `/srv` with `prjquota` (or `pquota`) enabled. Do not put customer worlds on the root filesystem unless it is intentionally sized and monitored for this workload.
+- Install `xfsprogs`, Node.js 20+, Docker Engine/Compose on the dedicated host, and mount a dedicated XFS data filesystem at `/srv` with `prjquota` enabled. The installer deliberately refuses non-XFS or non-quota mounts. Copy the repository to `/opt/titancrafthost`, then run `sudo ./backend/install-storage-agent.sh`.
+- Set `DOCKER_GID` in `backend/.env` to the numeric group ID printed by the installer (`getent group docker | cut -d: -f3`). The API container joins this group to access the Docker socket and the root-owned quota-agent socket. Install the agent's socket directory into the API container using the supplied Compose file. The API must run on the same Docker host as the quota agent because it passes host paths to Docker Engine.
+- Set `MAX_SERVER_DISK_GB` to a value no greater than the host's real capacity and choose `DEFAULT_SERVER_DISK_GB` conservatively. The API accepts `diskGb` per server, but the host agent enforces the configured maximum with XFS project quotas.
+- If XFS project quotas are unavailable, the storage agent is down, or provisioning fails, server creation returns an error and does not fall back to an unlimited volume.
+- Before production, test that writes stop at the configured hard quota, verify project IDs and usage with `xfs_quota -x -c 'report -p -h' /srv`, test deletion/reprovision lifecycle, and test backup/restore. Project ID cleanup and safe server deletion still require an operational lifecycle procedure. Keep the API registration disabled until this test is passed.
