@@ -11,7 +11,7 @@ const canRunAsRoot = process.getuid?.() === 0 || existsSync('/usr/bin/sudo');
 
 test('creates a consistent archive and restarts previously running platform services', { skip: !canRunAsRoot }, async t => {
   const root = await mkdtemp(path.join(tmpdir(), 'tch-backup-test-'));
-  t.after(() => rm(root, { recursive: true, force: true }));
+  t.after(() => { if (process.getuid?.() !== 0) { const ownership = spawnSync('sudo', ['-n', 'chown', '-R', String(process.getuid()) + ':' + String(process.getgid()), root], { encoding: 'utf8' }); assert.equal(ownership.status, 0, ownership.stderr); } return rm(root, { recursive: true, force: true }); });
   const bin = path.join(root, 'bin');
   const data = path.join(root, 'data');
   const backups = path.join(root, 'backups');
