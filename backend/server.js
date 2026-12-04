@@ -156,7 +156,9 @@ app.post('/api/servers', asyncRoute(async (req, res) => {
   pendingReservations.set(reservationId, { ownerId: req.auth.kind === 'user' ? req.auth.userId : null, memoryMb: ram });
   try {
     const id = crypto.randomBytes(6).toString('hex');
-    const image = edition === 'Bedrock' ? 'itzg/minecraft-bedrock-server:latest' : 'itzg/minecraft-server:latest';
+    const image = edition === 'Bedrock'
+      ? 'itzg/minecraft-bedrock-server@sha256:dbae8bd80befcf1b289de59834cecfbe33303cd64f2b58e1dafba6addb1db3a5'
+      : 'itzg/minecraft-server@sha256:d924139adbd5c112308600274584465e6f5f82e33c0f7029523047bb4ac7e0f4';
     const containerName = 'tch-' + id;
     const portKey = edition === 'Bedrock' ? '19132/udp' : '25565/tcp';
     const env = edition === 'Bedrock'
