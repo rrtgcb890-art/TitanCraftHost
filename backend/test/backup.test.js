@@ -21,7 +21,7 @@ test('creates a consistent archive and restarts previously running platform serv
   await writeFile(path.join(data, 'users.json'), '{\"user\":true}');
   const actions = path.join(root, 'docker-actions.log');
   const docker = path.join(bin, 'docker');
-  await writeFile(docker, '#!/bin/sh\nprintf \"%s\\n\" \"$*\" >> \"$DOCKER_ACTIONS\"\nif [ \"$1\" = \"compose\" ]; then\n  shift 2\n  case \"$1\" in config) exit 0;; ps) echo \"platform-$3\"; exit 0;; stop|start) exit 0;; esac\nfi\ncase \"$1\" in ps) exit 0;; inspect) echo true;; *) exit 0;; esac\n');
+  await writeFile(docker, '#!/bin/sh\nprintf \"%s\\n\" \"$*\" >> \"$DOCKER_ACTIONS\"\nif [ \"$1\" = \"compose\" ]; then\n  shift 3\n  case \"$1\" in config) exit 0;; ps) echo \"platform-$3\"; exit 0;; stop|start) exit 0;; esac\nfi\ncase \"$1\" in ps) exit 0;; inspect) echo true;; *) exit 0;; esac\n');
   await import('node:fs/promises').then(fs => fs.chmod(docker, 0o755));
   const env = { ...process.env, PATH: bin + path.delimiter + process.env.PATH, DATA_DIR: data, BACKUP_DIR: backups, DOCKER_ACTIONS: actions, BACKUP_RETENTION_DAYS: '14' };
   let result;
