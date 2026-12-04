@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, writeFile, readFile, access, rm } from 'node:fs/promises';
+import { mkdtemp, mkdir, writeFile, readFile, access, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -48,4 +48,22 @@ test('rejects archive entries outside the backup layout', async t => {
   assert.notEqual(result.status, 0);
   await assert.rejects(access(destination));
   await assert.rejects(access(path.join(destination, 'unexpected.txt')));
+});
+
+
+test('rejects symbolic links in backup archives', async t => {
+  const root = await mkdtemp(path.join(tmpdir(), 'tch-restore-link-test-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const source = path.join(root, 'source');
+  await mkdir(path.join(source, 'database'), { recursive: true });
+  await mkdir(path.join(source, 'worlds'), { recursive: true });
+  await writeFile(path.join(source, 'database', 'users.json'), '{}');
+  await symlink('/etc/passwd', path.join(source, 'worlds', 'outside-link'));
+  const archive = path.join(root, 'backup.tar.gz');
+  const made = spawnSync('tar', ['-C', source, '-czf', archive, '.'], { encoding: 'utf8' });
+  assert.equal(made.status, 0, made.stderr);
+  const destination = path.join(root, 'restored');
+  const result = spawnSync('bash', [script, archive, destination], { encoding: 'utf8' });
+  assert.notEqual(result.status, 0);
+  await assert.rejects(access(destination));
 });
