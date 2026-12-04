@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtemp, mkdir, writeFile, readdir, rm, readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const script = path.resolve('backup.sh');
+const canRunAsRoot = process.getuid?.() === 0 || existsSync('/usr/bin/sudo');
+
+test('creates a consistent archive and restarts previously running platform services', { skip: !canRunAsRoot }, async t => {
+  const root = await mkdtemp(path.join(tmpdir(), 'tch-backup-test-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const bin = path.join(root, 'bin');
+  const data = path.join(root, 'data');
+  const backups = path.join(root, 'backups');
+  await mkdir(bin);
+  await mkdir(data);
+  await writeFile(path.join(data, 'servers.json'), '{\"server\":true}');
+  await writeFile(path.join(data, 'users.json'), '{\"user\":true}');
+  const actions = path.join(root, 'docker-actions.log');
+  const docker = path.join(bin, 'docker');
+  await writeFile(docker, '#!/bin/sh\nprintf \"%s\\n\" \"$*\" >> \"$DOCKER_ACTIONS\"\nif [ \"$1\" = \"compose\" ]; then\n  shift 2\n  case \"$1\" in config) exit 0;; ps) echo \"platform-$3\"; exit 0;; stop|start) exit 0;; esac\nfi\ncase \"$1\" in ps) exit 0;; inspect) echo true;; *) exit 0;; esac\n');
+  await import('node:fs/promises').then(fs => fs.chmod(docker, 0o755));
+  const env = { ...process.env, PATH: bin + path.delimiter + process.env.PATH, DATA_DIR: data, BACKUP_DIR: backups, DOCKER_ACTIONS: actions, BACKUP_RETENTION_DAYS: '14' };
+  let result;
+  if (process.getuid?.() === 0) result = spawnSync('bash', [script], { env, encoding: 'utf8' });
+  else result = spawnSync('sudo', ['-n', 'env', 'PATH=' + env.PATH, 'DATA_DIR=' + data, 'BACKUP_DIR=' + backups, 'DOCKER_ACTIONS=' + actions, 'BACKUP_RETENTION_DAYS=14', 'bash', script], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  const archives = (await readdir(backups)).filter(name => name.endsWith('.tar.gz'));
+  assert.equal(archives.length, 1);
+  const listing = spawnSync('tar', ['-tzf', path.join(backups, archives[0])], { encoding: 'utf8' });
+  assert.equal(listing.status, 0, listing.stderr);
+  assert.match(listing.stdout, /database\/servers\.json/);
+  assert.match(listing.stdout, /database\/users\.json/);
+  const log = await readFile(actions, 'utf8');
+  assert.match(log, /compose stop/);
+  assert.match(log, /compose start titancraft-api/);
+  assert.match(log, /compose start titancraft-gateway/);
+});
