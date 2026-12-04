@@ -14,4 +14,14 @@ A responsive Minecraft hosting control panel for Java and Bedrock servers, with 
 
 GitHub Pages serves only the static frontend; it cannot run Minecraft server processes. Real hosting requires a dedicated Linux machine with Docker, sufficient resources, public game networking, and a secured backend.
 
-The multi-user backend is still a private beta, not a production public hosting service. Account registration is disabled by default. See backend/README.md for setup and security limitations. Never expose the backend service token or Docker credentials in browser code.
+The multi-user backend is still a private beta, not a production public hosting service. Account registration is disabled by default. See [backend/README.md](backend/README.md) for setup, the auto-wake flow, network requirements, and security limitations. Never expose the backend service token or Docker credentials in browser code.
+
+## Run the frontend locally
+
+Open \`index.html\` in a browser, or run:
+
+\`\`\`bash
+python3 -m http.server 8000
+\`\`\`
+
+Then visit \`http://localhost:8000\`.
