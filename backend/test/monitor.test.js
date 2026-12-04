@@ -12,7 +12,7 @@ async function setup(t) {
   const bin = path.join(root, 'bin');
   await mkdir(bin);
   const docker = path.join(bin, 'docker');
-  await writeFile(docker, '#!/bin/sh\ncase "$1" in inspect) echo true;; start|restart) echo "$1 $2" >> "$DOCKER_ACTIONS";; *) exit 2;; esac\n');
+  await writeFile(docker, '#!/bin/sh\ncase "$1" in inspect) echo "${DOCKER_RUNNING:-true}";; start|restart) echo "$1 $2" >> "$DOCKER_ACTIONS";; *) exit 2;; esac\n');
   await chmod(docker, 0o755);
   const curl = path.join(bin, 'curl');
   await writeFile(curl, '#!/bin/sh\n[ "${CURL_FAIL:-0}" = 1 ] && exit 22\nexit 0\n');
