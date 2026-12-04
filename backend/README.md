@@ -21,6 +21,7 @@ The restart scheduler restarts running Minecraft servers every 12 hours by defau
 ## Host requirements and setup
 
 - Use a dedicated Linux host with Docker Engine and Compose, Node.js 20+, sufficient real resources, and reachable TCP/UDP game traffic.
+- Managed Minecraft containers use immutable multi-platform image digests retrieved from Docker Hub tag metadata on 2026-12-04 instead of mutable `latest` tags. To update an image, review the upstream release and its published manifest digest and supported architectures, change the corresponding pin in `server.js`, then run the test suite and build before deployment.
 - The Compose file keeps the API on `127.0.0.1:3000`; do not expose the Docker socket or private API directly to the internet. Use a correctly configured HTTPS reverse proxy if remote API access is required.
 - Set a random `API_TOKEN` of at least 32 characters, `CORS_ORIGIN` to the exact HTTPS website origin, and resource limits (`MAX_SERVERS`, `MAX_SERVERS_PER_USER`, `MAX_TOTAL_MEMORY_MB`, `MAX_MEMORY_PER_USER_MB`, and `MAX_MEMORY_MB`) appropriate for the host.
 - Configure `JAVA_DEFAULT_SERVER_ID` and/or `BEDROCK_DEFAULT_SERVER_ID` for the gateway. Public game traffic should reach gateway ports TCP 25565 and UDP 19132 (or the configured alternatives); newly created game containers bind their dynamically assigned ports to loopback.
