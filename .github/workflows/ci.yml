@@ -1,0 +1,78 @@
+name: TitanCraftHost CI
+
+on:
+  push:
+    branches:
+      - main
+      - feature/player-join-auto-wake
+      - feature/user-server-ownership
+  pull_request:
+    branches:
+      - main
+      - feature/player-join-auto-wake
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: titancrafthost-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend-and-frontend:
+    name: Syntax, unit tests, Compose and image build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm install --no-audit --no-fund
+
+      - name: Check backend syntax
+        working-directory: backend
+        run: npm run check
+
+      - name: Check website JavaScript syntax
+        run: node --check app.js
+
+      - name: Check backup script syntax
+        run: bash -n backend/backup.sh
+
+      - name: Run backend unit tests
+        working-directory: backend
+        run: npm test
+
+      - name: Configure local test environment
+        working-directory: backend
+        run: cp .env.example .env
+
+      - name: Validate Docker Compose
+        working-directory: backend
+        run: docker compose config -q
+
+      - name: Build backend container image
+        working-directory: backend
+        run: docker build --tag titancrafthost-backend:ci .
+
+      - name: Verify backend image runtime imports
+        run: docker run --rm --entrypoint node titancrafthost-backend:ci -e "require('./auth-store'); require('./server-access'); require('./resource-limits'); require('./storage-client')"
+
+      - name: Verify generated lockfile
+        working-directory: backend
+        run: npm ci --ignore-scripts --no-audit --no-fund
+
+      - name: Check storage quota agent and client syntax
+        working-directory: backend
+        run: node --check storage-agent.js && node --check storage-client.js
+
+      - name: Check host installer syntax
+        run: bash -n backend/install-storage-agent.sh

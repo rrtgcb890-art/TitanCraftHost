@@ -1,19 +1,20 @@
 # TitanCraft — Minecraft Hosting Panel
 
-A responsive Minecraft hosting control-panel frontend for Java and Bedrock server profiles.
+A responsive Minecraft hosting control panel for Java and Bedrock servers, with a multi-user beta backend.
 
 ## What's included
 
-- Dashboard and server profile UI.
-- Java and Bedrock server profile options.
-- Backend starter under \`backend/\` for Docker-based server provisioning.
-- Optional player-join auto-wake gateway for one default Java server and one default Bedrock server.
+- Dashboard and server management UI.
+- Java and Bedrock server options.
+- Docker-based backend server provisioning.
+- Optional player-join auto-wake gateway for one configured Java server and one configured Bedrock server.
+- Account sessions, per-user server ownership, and per-user resource limits in the multi-user development branch.
 
 ## Important: hosting is not automatic
 
 GitHub Pages serves only the static frontend; it cannot run Minecraft server processes. Real hosting requires a dedicated Linux machine with Docker, sufficient resources, public game networking, and a secured backend.
 
-The backend is an early single-owner beta, not a public multi-user hosting platform. See [backend/README.md](backend/README.md) for setup, the auto-wake flow, network requirements, and security limitations. Never expose backend API tokens or Docker credentials in browser code.
+The multi-user backend is still a private beta, not a production public hosting service. Account registration is disabled by default. See [backend/README.md](backend/README.md) for setup, the auto-wake flow, network requirements, and security limitations. Never expose the backend service token or Docker credentials in browser code.
 
 ## Run the frontend locally
 

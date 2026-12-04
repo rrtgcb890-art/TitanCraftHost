@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11152d">
+  <meta name="description" content="Explore Diamond, Titan and Titan Pro Minecraft hosting plans from TitanCraftHost.">
+  <title>Hosting Plans — TitanCraftHost</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root{color-scheme:dark;--bg:#10142b;--panel:#1b2142;--muted:#929fbe;--ink:#f7f8ff;--purple:#bca5ff;--cyan:#73e6ed}
+    *{box-sizing:border-box}
+    body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 15% 0%,#4a367a55,transparent 42%),radial-gradient(ellipse at 90% 20%,#17607844,transparent 38%),var(--bg);color:var(--ink);font-family:'DM Sans',sans-serif}
+    .wrap{width:min(1080px,calc(100% - 36px));margin:auto;padding:34px 0 64px}
+    header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:62px}
+    .brand{display:flex;align-items:center;gap:11px;color:var(--ink);text-decoration:none;font:700 15px 'Space Grotesk';letter-spacing:.5px}
+    .brand-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:linear-gradient(145deg,#b58aff,#4c8ce9);font-size:23px;box-shadow:0 8px 24px #8e70ff44}
+    .brand small{display:block;color:#929fbe;font:700 8px 'DM Sans';letter-spacing:2px;margin-top:3px}
+    .back{color:#c9bcff;text-decoration:none;font-size:12px;font-weight:800}
+    .intro{text-align:center;max-width:700px;margin:0 auto 34px}
+    .kicker{color:var(--cyan);font-size:10px;font-weight:800;letter-spacing:2px}
+    h1{font:700 clamp(34px,6vw,54px)/1.08 'Space Grotesk';margin:14px 0}
+    h1 span{color:var(--purple)}
+    .intro p{color:var(--muted);font-size:14px;line-height:1.7;margin:0}
+    .preview{width:max-content;max-width:100%;margin:22px auto 0;padding:8px 13px;border:1px solid #ffbf7644;border-radius:30px;background:#ffb36b12;color:#ffd09c;font-size:10px;font-weight:800;letter-spacing:.5px}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:stretch;margin-top:38px}
+    .plan{position:relative;display:flex;flex-direction:column;padding:25px 22px 22px;border:1px solid #ffffff20;border-radius:19px;background:linear-gradient(155deg,#252b50,#191f3d 78%);box-shadow:0 18px 55px #0003;overflow:hidden}
+    .plan.featured{border-color:#a88aff88;box-shadow:0 18px 60px #8e70ff20}
+    .plan.featured:before{content:"";position:absolute;inset:0 0 auto;height:3px;background:linear-gradient(90deg,#9d78ff,#6be6ef)}
+    .tag{font-size:9px;font-weight:800;letter-spacing:2px;color:#bba5ff}
+    .plan:nth-child(2) .tag{color:#73e6ed}
+    .plan:nth-child(3) .tag{color:#ffc18b}
+    .price{font:700 34px 'Space Grotesk';margin:15px 0 2px}
+    .period{font-size:11px;color:var(--muted)}
+    .specs{display:grid;gap:12px;margin:24px 0;padding:18px 0;border-top:1px solid #ffffff16;border-bottom:1px solid #ffffff16}
+    .spec{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#aeb8d4}
+    .spec b{color:var(--ink)}
+    .description{font-size:11px;line-height:1.65;color:var(--muted);min-height:38px}
+    .cta{display:block;width:100%;margin-top:auto;padding:12px 14px;border:1px solid #ffffff20;border-radius:10px;background:#ffffff0a;color:#7f89a7;font:800 11px 'DM Sans';cursor:not-allowed}
+    .footnote{max-width:800px;margin:24px auto 0;padding:15px 17px;border:1px solid #55cbd733;border-radius:12px;background:#35bfd00c;color:#9eabc9;font-size:11px;line-height:1.7;text-align:center}
+    footer{text-align:center;color:#7582a5;font-size:10px;margin-top:42px}
+    @media(max-width:760px){header{margin-bottom:42px}.grid{grid-template-columns:1fr;max-width:440px;margin-left:auto;margin-right:auto}.description{min-height:0}.wrap{padding-top:22px}}
+
+    .checkout-backdrop{position:fixed;inset:0;z-index:20;display:none;place-items:center;padding:18px;background:#050812dd;backdrop-filter:blur(8px)}
+    .checkout-backdrop.open{display:grid}.checkout-box{width:min(100%,470px);padding:25px;border:1px solid #8e70ff77;border-radius:18px;background:#1b2142;box-shadow:0 22px 80px #000b}.checkout-box h2{margin:0 0 8px}.checkout-box p{color:#c2c9df;line-height:1.6}.checkout-box .pay-number{font-size:24px;font-weight:800;letter-spacing:1px;color:#fff}.checkout-box label{display:block;margin:18px 0 7px;font-size:13px;color:#c2c9df}.checkout-box input{width:100%;padding:13px;border:1px solid #69749a;border-radius:9px;background:#10172e;color:#fff;font:inherit}.checkout-actions{display:flex;gap:10px;margin-top:16px}.checkout-actions button{flex:1;padding:12px;border:0;border-radius:9px;font:inherit;font-weight:800;cursor:pointer}.checkout-actions .confirm{background:#a88aff;color:#151329}.checkout-actions .close{background:#303958;color:#fff}.checkout-warning{padding:11px;border:1px solid #e8bd5c66;border-radius:9px;background:#e8bd5c12;color:#f7dda0!important;font-size:12px}.payment-methods{display:grid;gap:10px;margin:18px 0}.payment-method{display:flex;align-items:center;gap:12px;padding:13px;border:1px solid #69749a;border-radius:11px;background:#10172e;color:#fff;cursor:pointer}.payment-method:has(input:checked){border-color:#a88aff;box-shadow:0 0 0 2px #a88aff22}.payment-method input{width:auto;accent-color:#a88aff}.payment-method small{display:block;color:#aab5d2;margin-top:3px}.payment-method.disabled{opacity:.55;cursor:not-allowed}.method-details{padding:13px;border:1px solid #ffffff20;border-radius:10px;background:#ffffff08}.method-details[hidden]{display:none}
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <a class="brand" href="index.html"><span class="brand-icon">T</span><span>TITAN<span style="color:#bca5ff">CRAFT</span><small>HOST YOUR NEXT WORLD</small></span></a>
+      <a class="back" href="index.html">← Back to panel</a>
+    </header>
+    <section class="intro">
+      <span class="kicker">CHOOSE YOUR NEXT WORLD</span>
+      <h1>Premium plans.<br><span>Built for bigger adventures.</span></h1>
+      <p>Four Minecraft hosting tiers, including a free plan. Choose the capacity that fits your community.</p>
+      <div class="preview">PLAN PREVIEW · SUBSCRIPTIONS NOT OPEN YET</div>
+    </section>
+    <section class="grid" aria-label="Monthly hosting plans">
+      <article class="plan">
+        <span class="tag">FREE</span>
+        <div class="price">৳0</div><div class="period">forever · free plan</div>
+        <div class="specs">
+          <div class="spec"><span>Memory</span><b>4 GB RAM</b></div>
+          <div class="spec"><span>Storage</span><b>10 GB</b></div>
+          <div class="spec"><span>Edition</span><b>Java + Bedrock*</b></div>
+          <div class="spec"><span>Players</span><b>20 players</b></div>
+        </div>
+        <p class="description">A free starting point for a small Minecraft community.</p>
+        <button class="cta" type="button" data-buy-plan>Choose this plan</button>
+      </article>
+      <article class="plan">
+        <span class="tag">DIAMOND</span>
+        <div class="price">৳950</div><div class="period">per month · proposed price</div>
+        <div class="specs">
+          <div class="spec"><span>Memory</span><b>8 GB RAM</b></div>
+          <div class="spec"><span>Storage</span><b>25 GB</b></div>
+          <div class="spec"><span>Edition</span><b>Java + Bedrock*</b></div>
+          <div class="spec"><span>Players</span><b>75 players</b></div>
+        </div>
+        <p class="description">A premium starting point for a growing Minecraft community.</p>
+        <button class="cta" type="button" data-buy-plan>Buy this plan</button>
+      </article>
+      <article class="plan featured">
+        <span class="tag">TITAN</span>
+        <div class="price">৳1,450</div><div class="period">per month · proposed price</div>
+        <div class="specs">
+          <div class="spec"><span>Memory</span><b>12 GB RAM</b></div>
+          <div class="spec"><span>Storage</span><b>30 GB</b></div>
+          <div class="spec"><span>Edition</span><b>Java + Bedrock*</b></div>
+          <div class="spec"><span>Players</span><b>90 players</b></div>
+        </div>
+        <p class="description">More room for larger worlds and busier communities.</p>
+        <button class="cta" type="button" data-buy-plan>Buy this plan</button>
+      </article>
+      <article class="plan">
+        <span class="tag">TITAN PRO</span>
+        <div class="price">৳1,990</div><div class="period">per month · proposed price</div>
+        <div class="specs">
+          <div class="spec"><span>Memory</span><b>16 GB RAM</b></div>
+          <div class="spec"><span>Storage</span><b>32 GB</b></div>
+          <div class="spec"><span>Edition</span><b>Java + Bedrock*</b></div>
+          <div class="spec"><span>Players</span><b>120 players</b></div>
+        </div>
+        <p class="description">The highest-capacity tier in the planned TitanCraftHost lineup.</p>
+        <button class="cta" type="button" data-buy-plan>Buy this plan</button>
+      </article>
+    </section>
+    <p class="footnote">*Player counts are planned limits, not tested guarantees; actual capacity depends on server configuration, plugins, world size and host performance. Java and Bedrock support is planned, subject to host configuration. Prices and resource allocations are previews, not active offers. Checkout, recurring billing, server capacity, and customer provisioning are not connected yet. No payment is being accepted through this page.</p>
+        <section class="footnote" aria-label="Manual bKash payment information">
+      <strong>Manual bKash payment (guardian-managed)</strong>
+      <p>Payment contact: <strong>01354233072</strong></p>
+      <p>Before sending money, contact the account holder and confirm the selected plan, price, and available capacity. Keep the transaction ID for manual verification. Never share your bKash PIN or OTP.</p>
+      <p>Payment does not automatically activate a subscription or create a server. The hosting team must confirm the payment and available capacity first.</p>
+    </section>
+    <footer>© 2026 TitanCraftHost · Crafted for your next adventure</footer>
+  </main>
+
+  <div class="checkout-backdrop" id="checkoutPreview" role="dialog" aria-modal="true" aria-labelledby="checkoutTitle"><div class="checkout-box"><span class="tag">CHECKOUT PREVIEW</span><h2 id="checkoutTitle">Complete your plan request</h2><p id="selectedPlan"></p><p>Choose a payment method for this plan request:</p><div class="payment-methods"><label class="payment-method"><input type="radio" name="paymentMethod" value="bkash" checked><span><strong>bKash</strong><small>Manual payment · adult account holder verifies</small></span></label><label class="payment-method disabled"><input type="radio" name="paymentMethod" value="binance" disabled><span><strong>Binance</strong><small>Coming later · not accepting crypto payments yet</small></span></label></div><div class="method-details" id="bkashDetails"><p>Guardian-managed bKash contact:</p><div class="pay-number">01354233072</div><p>Before any payment, ask the adult account holder to confirm the plan, amount and server capacity. Never share a PIN or OTP.</p></div><p class="checkout-warning">This page does not collect or verify payments. A server or paid plan will only be activated after the adult account holder manually confirms payment. Binance is unavailable until an adult-managed, compliant payment setup is ready.</p><div class="checkout-actions"><button class="close" type="button" id="closeCheckout">Close</button></div><p id="demoResult" aria-live="polite"></p></div></div>
+  <script>(()=>{const modal=document.getElementById('checkoutPreview'),planText=document.getElementById('selectedPlan');document.querySelectorAll('[data-buy-plan]').forEach(button=>button.addEventListener('click',()=>{const card=button.closest('.plan');planText.textContent=card.querySelector('.tag').textContent.trim()+' — '+card.querySelector('.price').textContent.trim()+' '+card.querySelector('.period').textContent.trim();document.querySelector('input[name="paymentMethod"][value="bkash"]').checked=true;modal.classList.add('open')}));document.getElementById('closeCheckout').addEventListener('click',()=>modal.classList.remove('open'));modal.addEventListener('click',e=>{if(e.target===modal)modal.classList.remove('open')})})();</script>
+</body>
+</html>

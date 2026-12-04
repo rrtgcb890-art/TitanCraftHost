@@ -1,58 +1,44 @@
-# TitanCraftHost backend and player-join auto-wake
+# TitanCraftHost multi-user beta backend
 
-This is an early **single-owner beta**, not a public multi-customer hosting service. It provisions Java and Bedrock containers through Docker and includes an optional player-join gateway.
+This backend provisions Java and Bedrock Minecraft servers through Docker and includes account sessions, per-user ownership, a player-join auto-wake gateway, and a 12-hour restart scheduler. It remains a private beta, not a production public hosting service.
 
-## What auto-wake does
+## Accounts and ownership
 
-1. **Player detector / gateway:** listens on the public Java TCP port and Bedrock UDP port.
-2. **Wake controller:** the first incoming connection/datagram requests a start through the private backend API. Concurrent joins share one wake operation.
-3. **Readiness monitor:** polls the backend and server logs until the Minecraft process reports ready (Java's \`Done (...s)!\`; Bedrock's startup marker).
-4. **Connection router:** Java TCP connections are held until ready, then proxied to the server. Bedrock RakNet UDP packets are briefly queued and relayed through a per-client UDP socket.
-5. **Failure and abuse controls:** bounded pending clients, bounded UDP queues, wake de-duplication, per-server wake cooldown, startup timeout, and private API access.
+- `POST /api/auth/register` creates an account only when `ALLOW_REGISTRATION=true`; registration is disabled by default.
+- `POST /api/auth/login` returns a bearer session token. `GET /api/auth/me` validates it and `POST /api/auth/logout` revokes it.
+- Passwords use salted scrypt hashes. Session tokens are persisted only as SHA-256 hashes and expire after seven days.
+- Each user-created server has an immutable owner ID. Listing and all server operations enforce ownership; another user's guessed server ID receives the same 404 as an unknown ID. The private service credential can access all records for gateway, scheduler, and maintenance use.
+- Defaults limit each user to two servers and 2 GB of allocated RAM, with host-wide server and RAM limits as well as a per-container memory cap.
 
-The first release supports **one configured default Java server and one configured default Bedrock server**. It does not yet route multiple servers by hostname/subdomain. A server must be stopped before join traffic can wake it; automatic idle-sleep scheduling is not included.
+Before enabling registration, an adult site owner must review privacy, data handling, host security, abuse controls, backups, and applicable legal requirements. This beta does not provide email verification, password reset, two-factor authentication, billing, account deletion, customer support, or production abuse response.
 
-## Requirements
+## Auto-wake and restart services
 
-- A dedicated Linux host with Docker Engine and Docker Compose.
-- Node.js 20+ inside the supplied backend image.
-- Publicly reachable TCP and UDP game traffic.
-- Enough real RAM, disk, CPU, and bandwidth for the worlds and gateway.
-- An HTTPS reverse proxy for the private API if remote API access is ever required. The Compose file keeps the API bound to loopback.
+The gateway accepts traffic for one configured default Java server and one configured default Bedrock server. It requests a start through the private API, waits for readiness, then forwards Java TCP connections or relays queued Bedrock UDP packets. Pending clients and packet queues are bounded, wake requests are deduplicated and cooled down, and startup has a timeout. It does not route multiple customers by hostname.
 
-## Configure
+The restart scheduler restarts running Minecraft servers every 12 hours by default. Both services use the private `API_TOKEN` and therefore have service-level access across server records. Never put this token in frontend code, browser storage, or a customer console. The scheduler does not keep a Codespace or development container alive.
 
-1. Copy this folder to the trusted Linux host.
-2. Run \`cp .env.example .env\`.
-3. Set \`API_TOKEN\` to a random secret of at least 32 characters. Keep it private.
-4. Set the exact website origin in \`CORS_ORIGIN\`.
-5. Start the API once with the gateway disabled only if needed to create your servers, then use \`GET /api/servers\` to obtain each server's 12-character ID.
-6. Set \`JAVA_DEFAULT_SERVER_ID\` and/or \`BEDROCK_DEFAULT_SERVER_ID\` in \`.env\`. The gateway refuses to start if both are empty.
-7. Start the stack with \`docker compose up -d --build\`.
+## Host requirements and setup
 
-The API token is shared privately with the gateway through the host-only environment file. Do not put it in frontend JavaScript, a GitHub Pages repository, or a public URL.
+- Use a dedicated Linux host with Docker Engine and Compose, Node.js 20+, sufficient real resources, and reachable TCP/UDP game traffic.
+- The Compose file keeps the API on `127.0.0.1:3000`; do not expose the Docker socket or private API directly to the internet. Use a correctly configured HTTPS reverse proxy if remote API access is required.
+- Set a random `API_TOKEN` of at least 32 characters, `CORS_ORIGIN` to the exact HTTPS website origin, and resource limits (`MAX_SERVERS`, `MAX_SERVERS_PER_USER`, `MAX_TOTAL_MEMORY_MB`, `MAX_MEMORY_PER_USER_MB`, and `MAX_MEMORY_MB`) appropriate for the host.
+- Configure `JAVA_DEFAULT_SERVER_ID` and/or `BEDROCK_DEFAULT_SERVER_ID` for the gateway. Public game traffic should reach gateway ports TCP 25565 and UDP 19132 (or the configured alternatives); newly created game containers bind their dynamically assigned ports to loopback.
+- Set `DOCKER_GID` to the Docker group ID printed by `getent group docker | cut -d: -f3`. Start with `docker compose up -d --build`.
 
-## Network layout
+## Hard per-world disk quotas
 
-- Open **TCP 25565** for Java and **UDP 19132** for Bedrock (or the custom gateway ports you configure).
-- Keep the backend API on \`127.0.0.1:3000\`; do not expose it publicly.
-- The gateway uses host networking and has no Docker socket.
-- Newly created Minecraft containers bind their randomly allocated backend ports to \`127.0.0.1\`, so public players must enter through the gateway ports.
-- Keep the host firewall closed to other ports. Confirm the provider firewall and host firewall agree.
+Server creation fails closed unless the root-owned storage agent provisions a world directory and an XFS project hard-block quota before Docker creates the container. Each world is bind-mounted from its own host directory; named Docker volumes and free-space readiness checks do not enforce customer quotas.
 
-Existing containers created before the loopback-binding change may still have public port bindings. Inspect and safely recreate them during a planned maintenance window if needed; back up worlds first.
+- Provide a dedicated XFS filesystem mounted at `/srv` with `prjquota` (or `pquota`) enabled. The installer refuses unsupported filesystems or mounts.
+- Install `xfsprogs`, Node.js 20+, Docker Engine/Compose, copy the repository to `/opt/titancrafthost`, then run `sudo ./backend/install-storage-agent.sh`.
+- Set `MAX_SERVER_DISK_GB`, `DEFAULT_SERVER_DISK_GB`, and `DOCKER_GID` in `backend/.env` to values supported by the host. The Compose service mounts the storage-agent socket for the API.
+- If XFS project quotas are unavailable, the agent is down, or provisioning fails, creation returns an error instead of falling back to unbounded storage.
+- Before production, verify writes stop at the hard quota, inspect usage with `xfs_quota -x -c 'report -p -h' /srv`, and test reprovisioning and backup/restore. Safe deletion and project-ID cleanup still require an operational lifecycle procedure.
 
-## Test
+## Backups, health, and verification
 
-Run \`npm test\` and \`npm run check\` in the backend folder. After configuration, check \`http://127.0.0.1:3001/health\` on the host. Stop a test server through the authenticated API, then connect to the gateway address from a separate network. The first connection waits while the container starts; first boot can take several minutes while images/world files initialize.
-
-Review API and gateway logs with \`docker compose logs -f titancraft-api titancraft-gateway\`.
-
-## Important security and scope limits
-
-- The API mounts the Docker socket, which grants powerful control over the host. Run it only on a dedicated, trusted machine; never share the token.
-- Do not use a shared school/family device or a machine containing personal files.
-- This is still a single-admin beta. It has no customer accounts, per-user authorization, billing, customer quotas, automated backups/restore, abuse review, or production support.
-- Bedrock UDP relay behavior must be tested with the exact server version and real clients before public use. A successful container start is not a guarantee that every network path/provider permits UDP.
-- Do not promise 24/7 uptime or unlimited resources. Codespaces and short-lived development containers are not production game hosts.
-- Test on a disposable world before moving valuable world data.
+- Back up `servers.json`, `users.json`, `sessions.json`, and each managed world directory together. Run `sudo ./backup.sh` from this folder; it briefly stops services and managed servers. Copy archives off-host and test restores on a disposable host.
+- `GET /health` checks process liveness. `GET /health/ready` checks Docker access and at least `MIN_FREE_DISK_GB` free on `DATA_DIR`; Compose waits on readiness.
+- In this folder, run `npm run check`, `npm test`, and `docker compose config --quiet`.
+- Before any public deployment, test two independent accounts for list isolation, guessed-ID operation denial, per-user quotas, session expiry/revocation, separate worlds, and backup/restore. Bedrock UDP relay and hard quota enforcement need real-host testing. Run this file-backed API as a single instance, not multiple replicas.
