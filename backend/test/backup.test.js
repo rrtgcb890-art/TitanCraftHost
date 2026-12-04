@@ -35,7 +35,7 @@ test('creates a consistent archive and restarts previously running platform serv
   assert.match(listing.stdout, /database\/servers\.json/);
   assert.match(listing.stdout, /database\/users\.json/);
   const log = await readFile(actions, 'utf8');
-  assert.match(log, /compose stop/);
-  assert.match(log, /compose start titancraft-api/);
-  assert.match(log, /compose start titancraft-gateway/);
+  assert.match(log, /compose .* stop/);
+  assert.match(log, /compose .* start titancraft-api/);
+  assert.match(log, /compose .* start titancraft-gateway/);
 });
