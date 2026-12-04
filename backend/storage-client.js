@@ -19,3 +19,5 @@ function provisionWorld(id, quotaGB) {
     req.end(JSON.stringify({ id, quotaGB }));
   });
 }
+
+module.exports = { provisionWorld };

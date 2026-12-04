@@ -1,2 +1,4 @@
-// Public frontend configuration. Never put API_TOKEN, passwords, or other secrets in this file.
-window.TITANCRAFT_API_BASE = 'https://animated-fortnight-96x5vqpwrv5gh7pw7-3000.app.github.dev';
+// Public frontend configuration. Never put API_TOKEN, passwords, or other secrets here.
+// After deploying the backend behind HTTPS, set this to its approved public API origin.
+// Keep it empty until that trusted endpoint exists; do not use temporary Codespaces URLs.
+window.TITANCRAFT_API_BASE = '';

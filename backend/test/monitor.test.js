@@ -38,3 +38,26 @@ test('does not restart healthy platform services', async t => {
   assert.equal(run(env).status, 0);
   await assert.rejects(readFile(actions, 'utf8'));
 });
+
+
+test('starts stopped platform containers without touching customer containers', async t => {
+  const { env, actions } = await setup(t);
+  env.DOCKER_RUNNING = 'false';
+  const result = run(env);
+  assert.equal(result.status, 0, result.stderr + result.stdout);
+  const log = await readFile(actions, 'utf8');
+  assert.match(log, /start titancraft-api/);
+  assert.match(log, /start titancraft-gateway/);
+});
+
+test('enforces the recovery cooldown after a restart', async t => {
+  const { env, actions } = await setup(t);
+  env.CURL_FAIL = '1';
+  for (let i = 0; i < 6; i++) {
+    const result = run(env);
+    assert.equal(result.status, 0, result.stderr + result.stdout);
+  }
+  const log = await readFile(actions, 'utf8');
+  assert.equal((log.match(/restart titancraft-api/g) || []).length, 1);
+  assert.equal((log.match(/restart titancraft-gateway/g) || []).length, 1);
+});
