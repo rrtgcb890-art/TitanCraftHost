@@ -10,17 +10,59 @@ function createAuthStore(dataDir, options = {}) {
   const now = options.now || Date.now;
   const usersFile = path.join(dataDir, 'users.json');
   const sessionsFile = path.join(dataDir, 'sessions.json');
-  const read = file => {
-    try { return JSON.parse(fs.readFileSync(file, 'utf8')); }
-    catch (error) { if (error.code === 'ENOENT') return {}; throw error; }
-  };
-  const write = (file, value) => {
-    const tmp = file + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(value, null, 2), { mode: 0o600 });
-    fs.renameSync(tmp, file);
-  };
-  let users = read(usersFile);
-  let sessions = read(sessionsFile);
+
+  function readObject(file) {
+    let raw;
+    try {
+      raw = fs.readFileSync(file, 'utf8');
+    } catch (error) {
+      if (error.code === 'ENOENT') return {};
+      throw error;
+    }
+    let value;
+    try {
+      value = JSON.parse(raw);
+    } catch (error) {
+      error.message = 'Refusing to load corrupted auth store ' + path.basename(file) + ': ' + error.message;
+      throw error;
+    }
+    if (!value || typeof value !== 'object' || Array.isArray(value)) {
+      throw new TypeError('Refusing to load invalid auth store ' + path.basename(file) + ': expected a JSON object.');
+    }
+    return value;
+  }
+
+  function write(file, value) {
+    const temporary = file + '.' + process.pid + '.' + crypto.randomBytes(8).toString('hex') + '.tmp';
+    let fd;
+    try {
+      fd = fs.openSync(temporary, 'wx', 0o600);
+      fs.writeFileSync(fd, JSON.stringify(value, null, 2), 'utf8');
+      fs.fsyncSync(fd);
+      fs.closeSync(fd);
+      fd = undefined;
+      fs.renameSync(temporary, file);
+      try {
+        const directoryFd = fs.openSync(path.dirname(file), 'r');
+        try { fs.fsyncSync(directoryFd); } finally { fs.closeSync(directoryFd); }
+      } catch (error) {
+        // Some filesystems do not support syncing directory handles. The file itself
+        // has already been flushed and atomically renamed.
+        if (!['EINVAL', 'ENOTSUP', 'EISDIR', 'EPERM'].includes(error.code)) throw error;
+      }
+    } catch (error) {
+      if (fd !== undefined) {
+        try { fs.closeSync(fd); } catch {}
+      }
+      try { fs.unlinkSync(temporary); } catch (cleanupError) {
+        if (cleanupError.code !== 'ENOENT') error.cleanupError = cleanupError;
+      }
+      throw error;
+    }
+  }
+
+  let users = readObject(usersFile);
+  let sessions = readObject(sessionsFile);
   const publicUser = user => ({ id: user.id, name: user.name, email: user.email, createdAt: user.createdAt });
   const tokenHash = token => crypto.createHash('sha256').update(token).digest('hex');
 
