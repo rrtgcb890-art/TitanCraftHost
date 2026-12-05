@@ -4,6 +4,7 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
+const { writeProjectMetadata, removeProjectMetadata } = require('./project-metadata');
 const SOCKET = process.env.STORAGE_SOCKET || '/run/titancrafthost-storage/storage.sock';
 const MOUNT = path.resolve(process.env.XFS_MOUNTPOINT || '/srv');
 const ROOT = path.resolve(process.env.WORLD_ROOT || '/srv/titancrafthost/worlds');
@@ -19,19 +20,22 @@ function provision(id, quotaGB) {
   const rootReal = fs.realpathSync(MOUNT);
   const target = path.join(ROOT, id);
   if (!target.startsWith(rootReal + path.sep)) throw new Error('World path escapes quota mount');
-  fs.mkdirSync(target, { recursive: false, mode: 0o700 });
   const projectId = parseInt(id.slice(0, 7), 16) + 1000;
   if (!Number.isSafeInteger(projectId)) throw new Error('Invalid project ID');
   const projects = '/etc/projects', projid = '/etc/projid';
-  const projectLines = fs.existsSync(projects) ? fs.readFileSync(projects, 'utf8').split(/\r?\n/).filter(Boolean) : [];
-  const projidLines = fs.existsSync(projid) ? fs.readFileSync(projid, 'utf8').split(/\r?\n/).filter(Boolean) : [];
-  if (projectLines.some(line => line.startsWith(projectId + ':')) || projidLines.some(line => line.startsWith(id + ':'))) throw new Error('Project ID collision; refusing to provision');
-  fs.appendFileSync(projects, `${projectId}:${target}\n`, { mode: 0o600 });
-  fs.appendFileSync(projid, `${id}:${projectId}\n`, { mode: 0o600 });
+  writeProjectMetadata({ projectsFile: projects, projidFile: projid, id, projectId, target });
+  let worldDirectoryCreated = false;
   try {
+    fs.mkdirSync(target, { recursive: false, mode: 0o700 });
+    worldDirectoryCreated = true;
     run('/usr/sbin/xfs_quota', ['-x', '-c', `project -s -p ${target} ${projectId}`, '-c', `limit -p bhard=${quotaGB}g ${projectId}`, MOUNT]);
   } catch (error) {
-    try { fs.rmSync(target, { recursive: true, force: true }); } catch (_) {}
+    try { removeProjectMetadata({ projectsFile: projects, projidFile: projid, id, projectId, target }); }
+    catch (cleanupError) { console.error('Could not roll back XFS project metadata:', cleanupError.message); }
+    if (worldDirectoryCreated) {
+      try { fs.rmSync(target, { recursive: true, force: true }); }
+      catch (cleanupError) { console.error('Could not remove failed world directory:', cleanupError.message); }
+    }
     throw error;
   }
   return { path: target, quotaGB, filesystem: 'xfs-project-quota' };
