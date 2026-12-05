@@ -12,6 +12,7 @@ const { createAuthStore } = require('./auth-store');
 const { canAccessRecord, visibleRecords } = require('./server-access');
 const { allocationError } = require('./resource-limits');
 const { provisionWorld } = require('./storage-client');
+const { readJsonObject } = require('./json-store');
 
 const app = express();
 const docker = new Docker({ socketPath: '/var/run/docker.sock' });
@@ -36,8 +37,7 @@ if (TOKEN.length < 32 || TOKEN.includes('REPLACE_WITH')) {
 }
 fs.mkdirSync(DATA_DIR, { recursive: true });
 function readDb() {
-  try { return JSON.parse(fs.readFileSync(DB, 'utf8')); }
-  catch { return {}; }
+  return readJsonObject(DB);
 }
 let records = readDb();
 const pendingReservations = new Map();
